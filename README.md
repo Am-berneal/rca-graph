@@ -1,8 +1,28 @@
 ![RCA Graph](./banner.png)
 
-# RCA Graph
+<p align="center"><b>The AI doesn't guess the root cause. It explains the one the graph already found.</b></p>
 
-**The AI doesn't guess the root cause. It explains the one the graph already found.**
+<p align="center">
+  <a href="#running-it"><img alt="run it locally" src="https://img.shields.io/badge/run_it-locally-58A6FF"></a>
+  <a href="#license"><img alt="license" src="https://img.shields.io/badge/license-MIT-A371F7"></a>
+  <a href="#stack"><img alt="backend" src="https://img.shields.io/badge/backend-FastAPI-0E1117?logo=fastapi&logoColor=white"></a>
+  <a href="#stack"><img alt="frontend" src="https://img.shields.io/badge/frontend-React-0E1117?logo=react&logoColor=61DAFB"></a>
+  <a href="#how-it-works"><img alt="engine" src="https://img.shields.io/badge/engine-deterministic_graph-0E1117"></a>
+  <a href="#how-it-works"><img alt="narration" src="https://img.shields.io/badge/narration-Claude_%2F_template_fallback-0E1117"></a>
+</p>
+
+<p align="center">
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#how-it-was-built">How it was built</a> ·
+  <a href="#pages">Pages</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#running-it">Run locally</a> ·
+  <a href="#repository">Repository</a> ·
+  <a href="#roadmap">Roadmap</a>
+</p>
+
+# RCA Graph
 
 A deterministic causal-graph root-cause-analysis (RCA) engine for incident response, with a
 constrained LLM narrator and a full React UI. This is the React rebuild of the original
@@ -28,6 +48,47 @@ actually broke.
    into plain English. It never sees raw logs or the full graph — only the `RootCauseResult`
    object defined in [`backend/schemas.py`](./backend/schemas.py) — so it can't invent a root
    cause the graph didn't find.
+
+## How it was built
+
+**Validation.** Before writing code, the idea was checked against two public customer-use-case
+corpora — Google Cloud's 101 gen-AI use cases and Microsoft's 1,000+ AI customer-story blog —
+to make sure "deterministic root-cause isolation + constrained AI narration" wasn't already a
+commodity feature, and to pull real, already-proven IT-ops/incident-response patterns to build
+toward instead of guessing at them.
+
+**Design.** Seven pages were designed in [Stitch](https://stitch.withgoogle.com/) against a
+single frozen design-token system — colors, type scale, spacing, radius, motion durations — then
+exported as static Tailwind HTML/CSS.
+
+**Engine.** [`graph_engine.py`](./backend/graph_engine.py) walks the topology in
+[`dependency_graph.json`](./data/dependency_graph.json), replays the scripted alerts in
+[`incident_timeline.json`](./data/incident_timeline.json), and returns the single earliest
+common ancestor with no anomalous upstream cause — tie-breaking and noise exclusion included, no
+LLM involved. [`narrator.py`](./backend/narrator.py) only ever receives that pre-computed
+`RootCauseResult` ([`schemas.py`](./backend/schemas.py)) — never raw logs or the full graph — so
+the AI narrates the finding, it can't re-diagnose it.
+
+**React rebuild.** The static Stitch export was rebuilt as a full React app —
+[React Router](https://reactrouter.com/) wiring up 7 routed pages, [Framer Motion](https://motion.dev/)
+driving animated graph highlighting, staggered alert entry, and page transitions the static
+export never had.
+
+**Feature pass.** A second, targeted read of the Microsoft customer-story corpus surfaced 6
+concrete, already-proven feature ideas — root-cause-time metrics, an early-warning badge,
+auto-suggested remediation, uptime tracking, an incident-volume trend, and single-pane-of-glass
+framing — all shipped into [Incident Dashboard](./src/pages/IncidentDashboard.jsx),
+[Incident Detail](./src/pages/IncidentDetail.jsx), and
+[Incident History](./src/pages/IncidentHistory.jsx).
+
+| | |
+|---|---|
+| Services in the dependency graph | 7 |
+| Routed pages | 7 |
+| Scripted incident events replayed | 5 |
+| Customer use-cases reviewed for validation | 1,302 + 1,000+ |
+| IT-ops / incident-relevant examples found in that research | ~20 |
+| Features shipped directly from that research | 6 |
 
 ## Pages
 
@@ -55,16 +116,48 @@ actually broke.
 Every page that shows simulated data says so in the UI (dashed disclosure box on the Dashboard,
 the "manually configured, not auto-discovered" banner on Topology Config).
 
-## Stack
+## Features
 
-- **Backend**: [FastAPI](https://fastapi.tiangolo.com/) + [Pydantic](https://docs.pydantic.dev/),
-  with a frozen data contract between the replay engine → RCA engine → narrator → API response.
-- **Frontend**: [React](https://react.dev/) + [Vite](https://vite.dev/) +
-  [React Router](https://reactrouter.com/) + [Tailwind CSS](https://tailwindcss.com/), built on
-  the exact design tokens from the original Stitch design system
-  (`rca_graph_design_system.md`), with [Framer Motion](https://motion.dev/) for page
-  transitions, staggered alert entry, animated graph highlighting (flowing edges + a pulse ring
-  on the root-cause node), and micro-interactions the static Stitch export didn't have.
+| Feature | Runs on | Status |
+|---|---|---|
+| Deterministic root-cause isolation — ancestor traversal, tie-breaking, noise exclusion | Backend | ✅ Live |
+| Constrained AI narration — real Claude call, or an honestly-labeled template fallback | Backend | ✅ Live |
+| Live topology editor — drag nodes, save, reloads the running engine | Backend + Frontend | ✅ Live |
+| Animated dependency graph — flowing edges, root pulse ring, idle breathing, shimmer sweep | Frontend | ✅ Live |
+| Early-warning badge — flags a node trending toward threshold before it alerts | Frontend | ✅ Live |
+| Time-to-root-cause metric — measured elapsed time vs. alert spread | Backend + Frontend | ✅ Live |
+| Auto-suggested remediation — rule-based next steps per root cause, not AI-guessed | Frontend | ✅ Live |
+| Incident History — search, filter by service/severity, volume trend chart | Frontend | ✅ Live |
+| Printable / exportable incident report | Frontend | ✅ Live |
+| Settings — narration provider, integrations, notifications, API keys | Frontend | ✅ Live (local state only) |
+| Offline fallback — Dashboard and Topology Config work with no backend running | Frontend | ✅ Live |
+| Persistence layer for real incident history | Backend | 🔜 Planned |
+| Live alert ingestion (webhook / Prometheus / Datadog) instead of a scripted timeline | Backend | 🔜 Planned |
+| Multi-tenant auth | Backend | 🔜 Planned |
+
+## Architecture
+
+| Layer | Technology | Role |
+|---|---|---|
+| Graph engine | Python — deterministic ancestor/BFS traversal | Finds the root cause, computes the propagation chain |
+| AI narration | [Anthropic Claude API](https://docs.claude.com/), template fallback | Turns the structured result into plain English |
+| API | [FastAPI](https://fastapi.tiangolo.com/) + [Pydantic](https://docs.pydantic.dev/) | Frozen data contract, `/api/incident/investigate`, `/api/graph` |
+| Frontend | [React](https://react.dev/) + [Vite](https://vite.dev/) + [React Router](https://reactrouter.com/) | The 7-page SPA |
+| Animation | [Framer Motion](https://motion.dev/) | Page transitions, graph highlighting, micro-interactions |
+| Styling | [Tailwind CSS](https://tailwindcss.com/) | Design tokens frozen from the Stitch export |
+
+```
+src/
+├── components/
+│   ├── DependencyGraphSVG.jsx   # animated SVG topology, shared by Dashboard + Topology Config
+│   ├── Layout.jsx               # header/nav, logo, animated route transitions
+│   └── SourceTag.jsx            # "Live LLM call" vs "Template fallback" badge
+├── pages/                       # the 7 routed pages (see Pages above)
+├── lib/
+│   └── api.js                   # fetch client for the FastAPI backend
+└── data/
+    └── mockIncidents.js         # sample incident history (no persistence layer yet)
+```
 
 ## Running it
 
@@ -110,6 +203,24 @@ still demos fully offline — clearly flagged in-page when that happens.
 | [`src/data/mockIncidents.js`](./src/data/mockIncidents.js) | Sample incident history backing the History/Detail/Report pages |
 | [`tailwind.config.js`](./tailwind.config.js) | Design tokens (colors, type scale, spacing, radius) lifted from the Stitch design system |
 | [`run.sh`](./run.sh) | Installs dependencies and starts backend + frontend together |
+
+## Roadmap
+
+- [x] Deterministic graph engine with tie-breaking and noise exclusion
+- [x] Constrained AI narrator with an honest template fallback
+- [x] Full React rebuild of the 7-page Stitch prototype
+- [x] Live topology editor wired to the backend
+- [x] Animated dependency graph (shimmer sweep, pulse ring, idle breathing)
+- [x] Time-to-root-cause metric, early-warning badge, auto-suggested remediation
+- [ ] Persistence layer for real incident history
+- [ ] Live alert ingestion (webhook / Prometheus / Datadog)
+- [ ] Multi-tenant auth
+- [ ] Deployed live demo
+
+## Contributing
+
+This is a hackathon prototype without a formal contributing guide yet — issues and pull
+requests are welcome on [GitHub](https://github.com/Am-berneal/rca-graph).
 
 ## License
 
