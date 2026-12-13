@@ -1,0 +1,75 @@
+{
+  "scenario": "Black Friday traffic spike exhausts the primary DB connection pool. The exhaustion cascades through the app server to the web server and CDN, and triggers a firewall rate-limit flag that looks like an attack but is actually a symptom, not a cause.",
+  "events": [
+    {
+      "id": "evt_001",
+      "node": "db",
+      "timestamp_offset_s": 0,
+      "severity": "critical",
+      "metric": "db.connections.active_pct",
+      "value": 100,
+      "threshold": 85,
+      "message": "Connection pool at 100% capacity (max 200 connections). New connection requests queuing."
+    },
+    {
+      "id": "evt_002",
+      "node": "app_server",
+      "timestamp_offset_s": 15,
+      "severity": "critical",
+      "metric": "app.db_query.latency_p99_ms",
+      "value": 8200,
+      "threshold": 500,
+      "message": "P99 DB query latency spiked to 8.2s (baseline 180ms). Requests waiting on DB connection checkout."
+    },
+    {
+      "id": "evt_003",
+      "node": "app_server",
+      "timestamp_offset_s": 22,
+      "severity": "warning",
+      "metric": "app.search_index.error_rate_pct",
+      "value": 18,
+      "threshold": 2,
+      "message": "Search indexing requests failing intermittently; indexer shares the DB connection pool with request handlers."
+    },
+    {
+      "id": "evt_004",
+      "node": "web_server",
+      "timestamp_offset_s": 31,
+      "severity": "critical",
+      "metric": "web.response.5xx_rate_pct",
+      "value": 42,
+      "threshold": 1,
+      "message": "42% of requests returning 502/504 as upstream app server times out."
+    },
+    {
+      "id": "evt_005",
+      "node": "firewall",
+      "timestamp_offset_s": 38,
+      "severity": "warning",
+      "metric": "firewall.rate_limit.triggered_count",
+      "value": 1450,
+      "threshold": 100,
+      "message": "Rate limiting triggered for 1,450 client IPs; pattern resembles a volumetric attack but correlates with client-side retry storms."
+    },
+    {
+      "id": "evt_006",
+      "node": "cdn",
+      "timestamp_offset_s": 44,
+      "severity": "critical",
+      "metric": "cdn.origin_error_rate_pct",
+      "value": 39,
+      "threshold": 1,
+      "message": "Origin servers returning errors for 39% of requests; CDN unable to serve fresh content."
+    },
+    {
+      "id": "evt_007",
+      "node": "file_storage",
+      "timestamp_offset_s": 12,
+      "severity": "warning",
+      "metric": "storage.disk_io_wait_ms",
+      "value": 640,
+      "threshold": 400,
+      "message": "Elevated disk I/O wait during the scheduled nightly backup job. Unrelated to the DB incident, but timestamp overlaps closely enough that a naive 'most alerts in this window' tool would likely lump it in."
+    }
+  ]
+}

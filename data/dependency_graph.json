@@ -1,0 +1,65 @@
+{
+  "nodes": [
+    {
+      "id": "cdn",
+      "label": "CDN",
+      "layer": "edge"
+    },
+    {
+      "id": "firewall",
+      "label": "Firewall / WAF",
+      "layer": "edge"
+    },
+    {
+      "id": "web_server",
+      "label": "Web Server",
+      "layer": "app"
+    },
+    {
+      "id": "app_server",
+      "label": "App Server",
+      "layer": "app"
+    },
+    {
+      "id": "db",
+      "label": "Primary DB",
+      "layer": "data"
+    },
+    {
+      "id": "search_service",
+      "label": "Search Service",
+      "layer": "data"
+    },
+    {
+      "id": "file_storage",
+      "label": "File Storage",
+      "layer": "data"
+    }
+  ],
+  "edges": [
+    {
+      "from": "cdn",
+      "to": "web_server"
+    },
+    {
+      "from": "web_server",
+      "to": "app_server"
+    },
+    {
+      "from": "app_server",
+      "to": "db"
+    },
+    {
+      "from": "app_server",
+      "to": "search_service"
+    },
+    {
+      "from": "app_server",
+      "to": "file_storage"
+    },
+    {
+      "from": "firewall",
+      "to": "web_server"
+    }
+  ]
+}
