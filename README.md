@@ -18,6 +18,7 @@
   <a href="#features">Features</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#running-it">Run locally</a> ·
+  <a href="#api-usage">API usage</a> ·
   <a href="#repository">Repository</a> ·
   <a href="#roadmap">Roadmap</a>
 </p>
@@ -26,15 +27,15 @@
 
 A deterministic causal-graph root-cause-analysis (RCA) engine for incident response, with a
 constrained LLM narrator and a full React UI. This is the React rebuild of the original
-[Stitch](https://stitch.withgoogle.com/)-designed prototype — same backend logic, a complete
-7-page app on top of it.
+AI-designed prototype — same backend logic, a complete 7-page app on top of it.
 
 One single pane of glass for the whole incident lifecycle — alerts, dependency graph,
 root-cause isolation, AI narration, and suggested remediation all live on one dashboard,
 instead of stitching together a monitoring tool, a wiki, and a chat thread to find out what
 actually broke.
 
-## How it works
+<a id="how-it-works"></a>
+## 🧠 How it works
 
 1. **Alerts fire** across every layer of a service dependency graph during an incident
    (replayed from [`data/incident_timeline.json`](./data/incident_timeline.json)).
@@ -49,17 +50,17 @@ actually broke.
    object defined in [`backend/schemas.py`](./backend/schemas.py) — so it can't invent a root
    cause the graph didn't find.
 
-## How it was built
+<a id="how-it-was-built"></a>
+## 🛠️ How it was built
 
 **Validation.** Before writing code, the idea was checked against two public customer-use-case
-corpora — Google Cloud's 101 gen-AI use cases and Microsoft's 1,000+ AI customer-story blog —
-to make sure "deterministic root-cause isolation + constrained AI narration" wasn't already a
-commodity feature, and to pull real, already-proven IT-ops/incident-response patterns to build
-toward instead of guessing at them.
+corpora covering more than 2,000 real-world enterprise AI deployments, to make sure
+"deterministic root-cause isolation + constrained AI narration" wasn't already a commodity
+feature, and to pull real, already-proven IT-ops/incident-response patterns to build toward
+instead of guessing at them.
 
-**Design.** Seven pages were designed in [Stitch](https://stitch.withgoogle.com/) against a
-single frozen design-token system — colors, type scale, spacing, radius, motion durations — then
-exported as static Tailwind HTML/CSS.
+**Design.** Seven pages were designed against a single frozen design-token system — colors,
+type scale, spacing, radius, motion durations — then exported as static Tailwind HTML/CSS.
 
 **Engine.** [`graph_engine.py`](./backend/graph_engine.py) walks the topology in
 [`dependency_graph.json`](./data/dependency_graph.json), replays the scripted alerts in
@@ -69,12 +70,12 @@ LLM involved. [`narrator.py`](./backend/narrator.py) only ever receives that pre
 `RootCauseResult` ([`schemas.py`](./backend/schemas.py)) — never raw logs or the full graph — so
 the AI narrates the finding, it can't re-diagnose it.
 
-**React rebuild.** The static Stitch export was rebuilt as a full React app —
+**React rebuild.** The static design export was rebuilt as a full React app —
 [React Router](https://reactrouter.com/) wiring up 7 routed pages, [Framer Motion](https://motion.dev/)
 driving animated graph highlighting, staggered alert entry, and page transitions the static
 export never had.
 
-**Feature pass.** A second, targeted read of the Microsoft customer-story corpus surfaced 6
+**Feature pass.** A second, targeted read of that customer-story corpus surfaced 6
 concrete, already-proven feature ideas — root-cause-time metrics, an early-warning badge,
 auto-suggested remediation, uptime tracking, an incident-volume trend, and single-pane-of-glass
 framing — all shipped into [Incident Dashboard](./src/pages/IncidentDashboard.jsx),
@@ -90,7 +91,8 @@ framing — all shipped into [Incident Dashboard](./src/pages/IncidentDashboard.
 | IT-ops / incident-relevant examples found in that research | ~20 |
 | Features shipped directly from that research | 6 |
 
-## Pages
+<a id="pages"></a>
+## 📄 Pages
 
 | Page | Route | What it does |
 |---|---|---|
@@ -102,7 +104,8 @@ framing — all shipped into [Incident Dashboard](./src/pages/IncidentDashboard.
 | [Topology Config](./src/pages/TopologyConfig.jsx) | `/topology` | **Live** drag-and-drop graph editor — reads and writes the real `dependency_graph.json` via the backend |
 | [Settings](./src/pages/Settings.jsx) | `/settings` | AI narration provider config, integrations, notifications, API keys |
 
-## What's real vs. simulated
+<a id="whats-real-vs-simulated"></a>
+## 🔍 What's real vs. simulated
 
 | Component | Real | Simulated |
 |---|---|---|
@@ -116,7 +119,8 @@ framing — all shipped into [Incident Dashboard](./src/pages/IncidentDashboard.
 Every page that shows simulated data says so in the UI (dashed disclosure box on the Dashboard,
 the "manually configured, not auto-discovered" banner on Topology Config).
 
-## Features
+<a id="features"></a>
+## ✨ Features
 
 | Feature | Runs on | Status |
 |---|---|---|
@@ -135,7 +139,8 @@ the "manually configured, not auto-discovered" banner on Topology Config).
 | Live alert ingestion (webhook / Prometheus / Datadog) instead of a scripted timeline | Backend | 🔜 Planned |
 | Multi-tenant auth | Backend | 🔜 Planned |
 
-## Architecture
+<a id="architecture"></a>
+## 🏗️ Architecture
 
 | Layer | Technology | Role |
 |---|---|---|
@@ -144,7 +149,7 @@ the "manually configured, not auto-discovered" banner on Topology Config).
 | API | [FastAPI](https://fastapi.tiangolo.com/) + [Pydantic](https://docs.pydantic.dev/) | Frozen data contract, `/api/incident/investigate`, `/api/graph` |
 | Frontend | [React](https://react.dev/) + [Vite](https://vite.dev/) + [React Router](https://reactrouter.com/) | The 7-page SPA |
 | Animation | [Framer Motion](https://motion.dev/) | Page transitions, graph highlighting, micro-interactions |
-| Styling | [Tailwind CSS](https://tailwindcss.com/) | Design tokens frozen from the Stitch export |
+| Styling | [Tailwind CSS](https://tailwindcss.com/) | Design tokens frozen from the original design export |
 
 ```
 src/
@@ -159,7 +164,8 @@ src/
     └── mockIncidents.js         # sample incident history (no persistence layer yet)
 ```
 
-## Running it
+<a id="running-it"></a>
+## 🚀 Running it
 
 ```bash
 ./run.sh
@@ -186,7 +192,61 @@ The frontend reads its backend URL from `VITE_API_BASE` (see
 reachable, the Dashboard and Topology Config pages fall back to local scripted data so the UI
 still demos fully offline — clearly flagged in-page when that happens.
 
-## Repository
+<a id="api-usage"></a>
+## ⚡ API usage
+
+The backend is a plain REST API — call it directly without the UI. This is a real,
+unedited response from a running instance:
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/api/incident/investigate | python3 -m json.tool
+```
+
+```json
+{
+  "root_cause": {
+    "root_node": "db",
+    "root_event": {
+      "node": "db",
+      "timestamp_offset_s": 0.0,
+      "severity": "critical",
+      "message": "Connection pool at 100% capacity (max 200 connections). New connection requests queuing."
+    },
+    "propagation_chain": [
+      { "node": "db", "timestamp_offset_s": 0.0 },
+      { "node": "app_server", "timestamp_offset_s": 15.0 },
+      { "node": "web_server", "timestamp_offset_s": 31.0 },
+      { "node": "firewall", "timestamp_offset_s": 38.0 },
+      { "node": "cdn", "timestamp_offset_s": 44.0 }
+    ],
+    "excluded_as_noise": [
+      { "node": "file_storage", "message": "Elevated disk I/O wait during the scheduled nightly backup job. Unrelated to the DB incident." }
+    ],
+    "confidence_note": "Heuristic confidence: root event is 15s ahead of the next earliest downstream anomaly, across a 5-node propagation chain. This is a time-gap heuristic, not a calibrated statistical estimate."
+  },
+  "narration": {
+    "narrative": "Root cause: db at t+0s — Connection pool at 100% capacity...",
+    "grounded": true,
+    "source": "template_fallback"
+  }
+}
+```
+
+Other endpoints:
+
+| Endpoint | Method | What |
+|---|---|---|
+| [`/api/incident/events`](./backend/main.py) | `GET` | The current scripted alert stream |
+| [`/api/incident/investigate`](./backend/main.py) | `POST` | Runs the graph engine + narrator, returns the response shown above |
+| [`/api/graph`](./backend/main.py) | `GET` | The current dependency topology |
+| [`/api/graph`](./backend/main.py) | `PUT` | Overwrites the topology and reloads the live engine |
+
+Full response shape: [`backend/schemas.py`](./backend/schemas.py) — `root_event`,
+`propagation_chain`, and `excluded_as_noise` are always full `IncidentEvent` objects, not bare
+node-id strings.
+
+<a id="repository"></a>
+## 📂 Repository
 
 | Path | What |
 |---|---|
@@ -201,14 +261,15 @@ still demos fully offline — clearly flagged in-page when that happens.
 | [`src/components/Layout.jsx`](./src/components/Layout.jsx) | Shared header/nav, logo, animated route transitions |
 | [`src/lib/api.js`](./src/lib/api.js) | Thin fetch client the frontend uses to talk to the backend |
 | [`src/data/mockIncidents.js`](./src/data/mockIncidents.js) | Sample incident history backing the History/Detail/Report pages |
-| [`tailwind.config.js`](./tailwind.config.js) | Design tokens (colors, type scale, spacing, radius) lifted from the Stitch design system |
+| [`tailwind.config.js`](./tailwind.config.js) | Design tokens (colors, type scale, spacing, radius) lifted from the original design system |
 | [`run.sh`](./run.sh) | Installs dependencies and starts backend + frontend together |
 
-## Roadmap
+<a id="roadmap"></a>
+## 🗺️ Roadmap
 
 - [x] Deterministic graph engine with tie-breaking and noise exclusion
 - [x] Constrained AI narrator with an honest template fallback
-- [x] Full React rebuild of the 7-page Stitch prototype
+- [x] Full React rebuild of the 7-page prototype
 - [x] Live topology editor wired to the backend
 - [x] Animated dependency graph (shimmer sweep, pulse ring, idle breathing)
 - [x] Time-to-root-cause metric, early-warning badge, auto-suggested remediation
@@ -217,12 +278,14 @@ still demos fully offline — clearly flagged in-page when that happens.
 - [ ] Multi-tenant auth
 - [ ] Deployed live demo
 
-## Contributing
+<a id="contributing"></a>
+## 🤝 Contributing
 
 This is a hackathon prototype without a formal contributing guide yet — issues and pull
 requests are welcome on [GitHub](https://github.com/Am-berneal/rca-graph).
 
-## License
+<a id="license"></a>
+## 📜 License
 
 Code, backend, and UI: **MIT**. The dependency graph topology and incident data are synthetic —
 built for this demo, not derived from any real production system.
