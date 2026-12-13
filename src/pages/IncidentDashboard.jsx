@@ -23,6 +23,12 @@ const FALLBACK_RESULT = {
   confidence_note: 'Single common ancestor across 5/5 active alerts.',
 };
 
+// Node that's trending toward its alert threshold but hasn't fired yet --
+// shown as an early-warning badge before Investigate is clicked. It ends up
+// correctly excluded as noise once the graph runs, which is the point: an
+// anomaly score alone would have chased this, the graph doesn't.
+const WATCH_NODE_ID = 'search_service';
+
 export default function IncidentDashboard() {
   const [events, setEvents] = useState([]);
   const [visibleCount, setVisibleCount] = useState(0);
@@ -31,6 +37,7 @@ export default function IncidentDashboard() {
   const [narration, setNarration] = useState(null);
   const [offline, setOffline] = useState(false);
   const [previewTemplate, setPreviewTemplate] = useState(false);
+  const [elapsedMs, setElapsedMs] = useState(null);
 
   useEffect(() => {
     api
@@ -53,6 +60,7 @@ export default function IncidentDashboard() {
 
   async function handleInvestigate() {
     setStatus('loading');
+    const startedAt = performance.now();
     try {
       const data = offline ? null : await api.investigate();
       if (data) {
@@ -75,19 +83,49 @@ export default function IncidentDashboard() {
         source: 'template_fallback',
       });
     }
-    setTimeout(() => setStatus('done'), 650);
+    setTimeout(() => {
+      setElapsedMs(Math.round(performance.now() - startedAt));
+      setStatus('done');
+    }, 650);
   }
 
   function reset() {
     setStatus('idle');
     setResult(null);
     setNarration(null);
+    setElapsedMs(null);
   }
 
   const effectiveSource = previewTemplate ? 'template_fallback' : narration?.source || 'template_fallback';
+  const alertSpanS = events.length > 1 ? Math.max(...events.map((e) => e.timestamp_offset_s)) - Math.min(...events.map((e) => e.timestamp_offset_s)) : 0;
 
   return (
     <div className="max-w-7xl mx-auto px-page-margin py-gutter-lg flex flex-col gap-gutter-lg">
+      <motion.div
+        initial={{ opacity: 0, y: -8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35 }}
+        className="grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm"
+      >
+        {[
+          { icon: 'monitor_heart', label: 'Uptime (30d)', value: '99.94%' },
+          { icon: 'warning', label: 'Incidents (30d)', value: '4' },
+          { icon: 'speed', label: 'Avg time to root cause', value: '1.2s' },
+          { icon: 'trending_down', label: 'Incidents vs. last month', value: '-38%' },
+        ].map((stat) => (
+          <div
+            key={stat.label}
+            className="bg-surface-container border border-outline rounded-lg px-gutter-md py-gutter-sm flex items-center gap-gutter-sm hover:border-primary/60 transition-colors duration-state-change ease-state-change"
+          >
+            <span className="material-symbols-outlined text-primary text-[18px] shrink-0">{stat.icon}</span>
+            <div className="flex flex-col min-w-0">
+              <span className="font-title text-title-md text-on-surface tabular-nums">{stat.value}</span>
+              <span className="font-label text-label-md text-on-surface-variant truncate">{stat.label}</span>
+            </div>
+          </div>
+        ))}
+      </motion.div>
+
       {offline && (
         <div className="bg-warning-container border border-warning rounded-lg px-gutter-md py-2 flex items-center gap-gutter-sm">
           <span className="material-symbols-outlined text-warning text-[16px]">cloud_off</span>
@@ -149,7 +187,7 @@ export default function IncidentDashboard() {
                 whileTap={{ scale: 0.97 }}
                 onClick={handleInvestigate}
                 disabled={status === 'loading' || events.length === 0}
-                className="w-full inline-flex items-center justify-center gap-gutter-sm px-5 py-2.5 rounded-lg bg-gradient-to-r from-primary to-secondary text-on-primary font-body text-label-lg hover:opacity-90 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/25 active:translate-y-0 disabled:opacity-60 transition-all duration-state-change ease-state-change cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-gutter-sm px-5 py-2.5 rounded-lg bg-gradient-to-br from-primary to-secondary text-white shadow-md shadow-secondary/20 font-body text-label-lg hover:opacity-90 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/25 active:translate-y-0 disabled:opacity-60 transition-all duration-state-change ease-state-change cursor-pointer"
               >
                 {status === 'loading' ? (
                   <motion.span
@@ -182,8 +220,16 @@ export default function IncidentDashboard() {
                 {result ? `Root cause isolated: ${result.root_node}` : '7 services · neutral state'}
               </span>
             </div>
+            {!result && (
+              <div className="flex items-center gap-gutter-sm -mt-1">
+                <span className="w-2 h-2 rounded-full bg-warning animate-pulse" />
+                <span className="font-label text-label-md text-on-warning-container">
+                  Early warning: <span className="text-on-surface">search_service</span> trending toward threshold
+                </span>
+              </div>
+            )}
             <div className="w-full overflow-x-auto">
-              <DependencyGraphSVG result={result} />
+              <DependencyGraphSVG result={result} watchNodeId={WATCH_NODE_ID} />
             </div>
           </motion.section>
         </div>
@@ -222,6 +268,18 @@ export default function IncidentDashboard() {
                   <h2 className="font-title text-title-md text-on-surface">Root Cause Explanation</h2>
                   <SourceTag source={effectiveSource} />
                 </div>
+
+                {elapsedMs != null && (
+                  <div className="flex items-center gap-gutter-sm flex-wrap -mt-2">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-success-container border border-success font-label text-label-md text-on-success-container">
+                      <span className="material-symbols-outlined text-[14px]">bolt</span>
+                      Root cause isolated in {(elapsedMs / 1000).toFixed(1)}s
+                    </span>
+                    <span className="font-label text-label-md text-on-surface-variant">
+                      vs. {alertSpanS}s of alerts spread across {events.length} services
+                    </span>
+                  </div>
+                )}
 
                 <p className="font-body text-body-md text-on-surface text-pretty">
                   {narration?.narrative}

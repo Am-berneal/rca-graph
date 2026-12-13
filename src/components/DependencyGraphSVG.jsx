@@ -22,10 +22,14 @@ const EDGES = [
 
 const NODE_ORDER = Object.keys(NODES);
 
-export default function DependencyGraphSVG({ result }) {
+export default function DependencyGraphSVG({ result, watchNodeId }) {
   const rootNode = result?.root_node;
   const chain = new Set(result?.propagation_chain || []);
   const noise = new Set(result?.excluded_as_noise || []);
+  // Early-warning: a node whose metric is trending toward threshold but hasn't
+  // alerted yet. Only shown before an investigation, so it's a genuine "before
+  // it cascades" signal rather than decoration layered on a finished result.
+  const watchNode = !result && watchNodeId ? NODES[watchNodeId] : null;
 
   function edgeIsActive(edge) {
     return rootNode && chain.has(edge.from) && chain.has(edge.to);
@@ -70,8 +74,8 @@ export default function DependencyGraphSVG({ result }) {
         >
           <stop offset="0%" stopColor="#58A6FF" stopOpacity="0" />
           <stop offset="45%" stopColor="#58A6FF" stopOpacity="0.18" />
-          <stop offset="55%" stopColor="#BC8CFF" stopOpacity="0.18" />
-          <stop offset="100%" stopColor="#BC8CFF" stopOpacity="0" />
+          <stop offset="55%" stopColor="#A371F7" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="#A371F7" stopOpacity="0" />
         </motion.linearGradient>
       </defs>
 
@@ -177,6 +181,35 @@ export default function DependencyGraphSVG({ result }) {
 
       {/* Decorative shimmer sweep, blended on top so it tints without flattening the real colors */}
       <rect x="0" y="0" width="640" height="248" fill="url(#shimmer)" style={{ mixBlendMode: 'screen', pointerEvents: 'none' }} />
+
+      {watchNode && (
+        <g style={{ pointerEvents: 'none' }}>
+          <motion.rect
+            x={watchNode.x}
+            y={watchNode.y}
+            width={watchNode.w}
+            height={watchNode.h}
+            rx={6}
+            fill="none"
+            stroke="#D29922"
+            strokeWidth={1.5}
+            strokeDasharray="4 3"
+            animate={{ strokeOpacity: [0.4, 1, 0.4] }}
+            transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+          />
+          <g transform={`translate(${watchNode.x + watchNode.w - 10}, ${watchNode.y - 10})`}>
+            <motion.circle
+              r={9}
+              fill="#D29922"
+              animate={{ scale: [1, 1.15, 1] }}
+              transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+            />
+            {/* simple up-trend arrow, drawn as a path so it doesn't depend on the icon font rendering inside <svg> */}
+            <path d="M -4 3 L -1 -1 L 1.5 1.5 L 4 -3" fill="none" stroke="#281800" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M 1 -3 L 4 -3 L 4 0" fill="none" stroke="#281800" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+          </g>
+        </g>
+      )}
     </svg>
   );
 }

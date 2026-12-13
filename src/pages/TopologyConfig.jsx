@@ -212,7 +212,7 @@ export default function TopologyConfig() {
             <motion.button
               whileTap={{ scale: 0.96 }}
               onClick={save}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-gradient-to-r from-primary to-secondary text-on-primary font-body text-label-lg hover:opacity-90 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/25 active:translate-y-0 transition-all duration-state-change ease-state-change cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-gradient-to-br from-primary to-secondary text-white shadow-md shadow-secondary/20 font-body text-label-lg hover:opacity-90 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/25 active:translate-y-0 transition-all duration-state-change ease-state-change cursor-pointer"
             >
               <span className="material-symbols-outlined text-[16px]">save</span>
               {saveLabel}
@@ -257,8 +257,8 @@ export default function TopologyConfig() {
                 >
                   <stop offset="0%" stopColor="#58A6FF" stopOpacity="0" />
                   <stop offset="45%" stopColor="#58A6FF" stopOpacity="0.16" />
-                  <stop offset="55%" stopColor="#BC8CFF" stopOpacity="0.16" />
-                  <stop offset="100%" stopColor="#BC8CFF" stopOpacity="0" />
+                  <stop offset="55%" stopColor="#A371F7" stopOpacity="0.16" />
+                  <stop offset="100%" stopColor="#A371F7" stopOpacity="0" />
                 </motion.linearGradient>
               </defs>
               <rect width="760" height="520" fill="url(#cad-grid)" />

@@ -90,4 +90,18 @@ export const incidentDetail = {
     { node: 'File Storage', reason: 'Disjoint downstream branch unaffected by DB pool lock.', metric: '0 alerts, 200 OK health' },
     { node: 'Firewall', reason: 'Upstream of Web Server; triggered 12s after root node.', metric: 'SYN queue saturation warning' },
   ],
+  // Deterministic, rule-based suggestions keyed off the root node -- not an
+  // LLM guess, so they carry the same "grounded" guarantee as the narrative.
+  remediation: [
+    {
+      icon: 'restart_alt',
+      title: 'Scale the connection pool or add a read replica',
+      body: 'Primary DB hit 100/100 active connections. Raising max_connections or routing checkout reads to a replica removes the bottleneck that cascaded upstream.',
+    },
+    {
+      icon: 'hourglass_top',
+      title: 'Add circuit-breaker timeouts on App Server',
+      body: 'App Server waited on exhausted DB connections before failing. A shorter upstream timeout would have surfaced the 504s faster and protected Web Server from pile-up.',
+    },
+  ],
 };

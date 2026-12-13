@@ -12,7 +12,7 @@ export default {
         // Second accent color -- used only as a gradient partner for primary blue
         // (CTAs, hero, nav), never on its own and never for red/amber/green states,
         // which stay reserved for critical/warning/resolved meaning.
-        secondary: '#BC8CFF',
+        secondary: '#A371F7',
         'on-secondary': '#200D40',
         'secondary-container': '#241A3B',
         'on-secondary-container': '#D7BBFF',

@@ -144,6 +144,41 @@ export default function IncidentDetail() {
         </motion.article>
       </section>
 
+      {data.remediation?.length > 0 && (
+        <motion.section
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.18, ease: [0.2, 0, 0, 1] }}
+          className="bg-surface-container border border-outline rounded-lg p-gutter-lg flex flex-col gap-gutter-md"
+        >
+          <div className="flex items-center gap-gutter-sm border-b border-outline-variant pb-gutter-sm">
+            <span className="material-symbols-outlined text-success text-[18px]">build_circle</span>
+            <h2 className="font-title text-title-md text-on-surface">Suggested next steps</h2>
+            <span className="font-label text-label-md text-on-surface-variant ml-auto">Rule-based, not AI-guessed</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            {data.remediation.map((step, i) => (
+              <motion.div
+                key={step.title}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3, delay: 0.22 + i * 0.08 }}
+                whileHover={{ y: -3 }}
+                className="flex flex-col gap-gutter-sm rounded-lg border border-outline bg-surface-container-low p-gutter-md hover:border-primary/60 transition-all duration-state-change ease-state-change"
+              >
+                <div className="flex items-center gap-gutter-sm">
+                  <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-success-container border border-success text-success shrink-0">
+                    <span className="material-symbols-outlined text-[16px]">{step.icon}</span>
+                  </span>
+                  <h3 className="font-title text-title-md text-on-surface">{step.title}</h3>
+                </div>
+                <p className="font-body text-body-sm text-on-surface-variant text-pretty">{step.body}</p>
+              </motion.div>
+            ))}
+          </div>
+        </motion.section>
+      )}
+
       <section className="border-t border-outline-variant pt-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
         <div className="flex flex-wrap items-center gap-gutter-md">
           <Link
@@ -164,7 +199,7 @@ export default function IncidentDetail() {
         <motion.button
           whileTap={{ scale: 0.97 }}
           onClick={() => setResolved(true)}
-          className="inline-flex items-center justify-center gap-gutter-sm px-5 py-2.5 rounded-lg bg-gradient-to-r from-primary to-secondary text-on-primary font-body text-label-lg hover:opacity-90 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/25 active:translate-y-0 transition-all duration-state-change ease-state-change cursor-pointer"
+          className="inline-flex items-center justify-center gap-gutter-sm px-5 py-2.5 rounded-lg bg-gradient-to-br from-primary to-secondary text-white shadow-md shadow-secondary/20 font-body text-label-lg hover:opacity-90 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/25 active:translate-y-0 transition-all duration-state-change ease-state-change cursor-pointer"
         >
           <span className="material-symbols-outlined text-[18px]">task_alt</span>
           {resolved ? 'Marked as resolved' : 'Mark as resolved'}

@@ -10,6 +10,17 @@ const STATS = [
   { label: '% explained without human escalation', value: '86%', note: '12 of 14 runs', noteClass: 'text-on-surface-variant' },
 ];
 
+// Weekly incident counts, most recent last -- shows the trend driving the
+// "incidents are going down over time" story, not just a single snapshot.
+const WEEKLY_TREND = [
+  { label: 'W-5', count: 23 },
+  { label: 'W-4', count: 21 },
+  { label: 'W-3', count: 19 },
+  { label: 'W-2', count: 17 },
+  { label: 'W-1', count: 15 },
+  { label: 'W0', count: 14 },
+];
+
 export default function IncidentHistory() {
   const [query, setQuery] = useState('');
   const [service, setService] = useState('all');
@@ -86,6 +97,40 @@ export default function IncidentHistory() {
           </motion.article>
         ))}
       </section>
+
+      <motion.section
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.2, duration: 0.3 }}
+        className="bg-surface-container border border-outline rounded-lg p-gutter-md flex flex-col sm:flex-row sm:items-center gap-gutter-md"
+      >
+        <div className="flex flex-col gap-gutter-xs shrink-0">
+          <span className="font-label text-label-md text-on-surface-variant uppercase tracking-wider">Incident volume trend</span>
+          <span className="inline-flex items-center gap-1 font-title text-title-md text-success">
+            <span className="material-symbols-outlined text-[18px]">trending_down</span>
+            -39% over 6 weeks
+          </span>
+        </div>
+        <div className="flex-1 flex items-end gap-gutter-sm h-16 min-w-[240px]">
+          {WEEKLY_TREND.map((w, i) => {
+            const max = Math.max(...WEEKLY_TREND.map((x) => x.count));
+            const isLast = i === WEEKLY_TREND.length - 1;
+            return (
+              <div key={w.label} className="flex-1 flex flex-col items-center gap-1">
+                <motion.div
+                  initial={{ height: 0 }}
+                  animate={{ height: `${(w.count / max) * 100}%` }}
+                  transition={{ duration: 0.5, delay: 0.3 + i * 0.06, ease: [0.2, 0, 0, 1] }}
+                  className={`w-full rounded-t-sm ${isLast ? 'bg-gradient-to-t from-primary to-secondary' : 'bg-outline'}`}
+                  style={{ minHeight: 4 }}
+                  title={`${w.label}: ${w.count} incidents`}
+                />
+                <span className="font-label text-label-md text-on-surface-variant">{w.label}</span>
+              </div>
+            );
+          })}
+        </div>
+      </motion.section>
 
       <section className="bg-surface-container border border-outline rounded-lg overflow-hidden">
         <div className="px-gutter-md py-2.5 bg-surface-container-low border-b border-outline-variant flex items-center justify-between gap-gutter-md">
