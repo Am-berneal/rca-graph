@@ -23,12 +23,6 @@ const FALLBACK_RESULT = {
   confidence_note: 'Single common ancestor across 5/5 active alerts.',
 };
 
-// Node that's trending toward its alert threshold but hasn't fired yet --
-// shown as an early-warning badge before Investigate is clicked. It ends up
-// correctly excluded as noise once the graph runs, which is the point: an
-// anomaly score alone would have chased this, the graph doesn't.
-const WATCH_NODE_ID = 'search_service';
-
 export default function IncidentDashboard() {
   const [events, setEvents] = useState([]);
   const [visibleCount, setVisibleCount] = useState(0);
@@ -98,6 +92,15 @@ export default function IncidentDashboard() {
 
   const effectiveSource = previewTemplate ? 'template_fallback' : narration?.source || 'template_fallback';
   const alertSpanS = events.length > 1 ? Math.max(...events.map((e) => e.timestamp_offset_s)) - Math.min(...events.map((e) => e.timestamp_offset_s)) : 0;
+
+  // Early-warning node: whichever node has only a `warning`-severity event
+  // (no `critical` event) in this stream -- trending but not yet escalated.
+  // Computed from the actual alert data instead of a hardcoded node id, so
+  // it stays true to whatever scenario is loaded rather than naming a node
+  // that may not even appear in it.
+  const criticalNodes = new Set(events.filter((e) => e.severity === 'critical').map((e) => e.node));
+  const watchEvent = events.find((e) => e.severity === 'warning' && !criticalNodes.has(e.node));
+  const watchNodeId = watchEvent?.node ?? null;
 
   return (
     <div className="max-w-7xl mx-auto px-page-margin py-gutter-lg flex flex-col gap-gutter-lg">
@@ -220,16 +223,16 @@ export default function IncidentDashboard() {
                 {result ? `Root cause isolated: ${result.root_node}` : '7 services · neutral state'}
               </span>
             </div>
-            {!result && (
+            {!result && watchNodeId && (
               <div className="flex items-center gap-gutter-sm -mt-1">
                 <span className="w-2 h-2 rounded-full bg-warning animate-pulse" />
                 <span className="font-label text-label-md text-on-warning-container">
-                  Early warning: <span className="text-on-surface">search_service</span> trending toward threshold
+                  Early warning: <span className="text-on-surface">{watchNodeId}</span> trending toward threshold
                 </span>
               </div>
             )}
             <div className="w-full overflow-x-auto">
-              <DependencyGraphSVG result={result} watchNodeId={WATCH_NODE_ID} />
+              <DependencyGraphSVG result={result} watchNodeId={watchNodeId} />
             </div>
           </motion.section>
         </div>

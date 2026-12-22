@@ -76,12 +76,18 @@ def narrate(result: RootCauseResult) -> NarrationResult:
 
         # Minimal grounding check: every node name mentioned by the model
         # should already appear somewhere in the structured result we gave it.
+        # Must be checked against the full universe of known node ids, not just
+        # `allowed_nodes` itself -- checking a set against its own membership
+        # is a tautology and can never catch a hallucinated node name.
         allowed_nodes = {result.root_node} | {e.node for e in result.propagation_chain} | {
             e.node for e in result.excluded_as_noise
         }
+        all_known_nodes = {
+            "cdn", "firewall", "web_server", "app_server", "db", "search_service", "file_storage",
+        }
         grounded = all(
             node not in narrative or node in allowed_nodes
-            for node in allowed_nodes
+            for node in all_known_nodes
         )
 
         return NarrationResult(narrative=narrative, grounded=grounded, source="llm")

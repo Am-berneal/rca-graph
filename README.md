@@ -15,6 +15,7 @@
   <a href="#how-it-works">How it works</a> ·
   <a href="#how-it-was-built">How it was built</a> ·
   <a href="#pages">Pages</a> ·
+  <a href="#not-verified-yet">Not verified yet</a> ·
   <a href="#features">Features</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#running-it">Run locally</a> ·
@@ -33,6 +34,18 @@ One single pane of glass for the whole incident lifecycle — alerts, dependency
 root-cause isolation, AI narration, and suggested remediation all live on one dashboard,
 instead of stitching together a monitoring tool, a wiki, and a chat thread to find out what
 actually broke.
+
+<a id="where-this-sits"></a>
+### 📍 Where this sits
+
+The core pattern here — a deterministic model of the system constraining what an AI layer is
+allowed to claim — isn't a new idea. Dynatrace has announced the same principle as a 2026
+flagship direction (Causal AI anchored to their Smartscape topology graph), and SUSE
+Observability shipped something similar (Time-Traveling Topology) around the same time. What's
+different about RCA Graph isn't the architecture — it's that the whole causal engine is
+~130 lines you can read end-to-end in a few minutes, with no enterprise license, no sales call,
+and no black box: the claim "grounded, not guessed" is something you can verify yourself in
+[`graph_engine.py`](./backend/graph_engine.py) rather than take on faith.
 
 <a id="how-it-works"></a>
 ## 🧠 How it works
@@ -118,6 +131,45 @@ framing — all shipped into [Incident Dashboard](./src/pages/IncidentDashboard.
 
 Every page that shows simulated data says so in the UI (dashed disclosure box on the Dashboard,
 the "manually configured, not auto-discovered" banner on Topology Config).
+
+<a id="decisions-worth-reviewing"></a>
+### 🧭 Decisions worth reviewing
+
+- The frontend's [`DependencyGraphSVG.jsx`](./src/components/DependencyGraphSVG.jsx) has its own
+  hardcoded edge list, separate from the backend's
+  [`data/dependency_graph.json`](./data/dependency_graph.json). They agree on the node set, not
+  on the edges — two copies of "the same" graph that could silently drift. Flagged, not
+  reconciled yet.
+- The early-warning heuristic (a node with a `warning`-severity event and no `critical` event) is
+  a reasonable first cut, but it doesn't use the `value`/`threshold` fields already present on
+  every event, which would be the more honest signal.
+- The tie-break rule in `graph_engine.py` (prefer the candidate with the larger downstream blast
+  radius) is a deliberate, documented design choice — one plausible rule among several, not
+  something derived from data.
+- Backend dependencies are floor-pinned (`fastapi>=0.110`, etc.), not locked — a reasonable
+  hackathon trade-off, not an oversight.
+
+<a id="not-verified-yet"></a>
+### 🚧 Not verified yet
+
+- **No live-LLM run.** `ANTHROPIC_API_KEY` has never been set in this environment. Everything
+  demoed so far used `template_fallback`. The narrator's grounding check was tested against a
+  hand-written hallucination example, not an actual model response.
+- **No real incident data.** The engine has only ever run against one synthetic scenario
+  ([`data/incident_timeline.json`](./data/incident_timeline.json)) — not messy real telemetry
+  (out-of-order events, duplicate alerts from multiple tools, clock skew between services).
+- **No live cluster or topology discovery.** The 7-service dependency graph is a hand-authored,
+  static JSON file, with no Kubernetes / service-mesh / Prometheus integration to discover a real
+  topology.
+- **No concurrent-incident testing.** The algorithm has only ever been exercised with one
+  incident's events at a time.
+- **No auth on the backend.** `GET`/`PUT /api/graph` and the incident endpoints in
+  [`main.py`](./backend/main.py) have no authentication. Fine for a local demo, not for anything
+  beyond that.
+- **No load testing.** The "1.2s avg time to root cause" dashboard stat is illustrative mock
+  data, not a measurement taken under real load.
+- **No automated test suite.** Correctness of `graph_engine.py` against the shipped scenario was
+  checked by hand-tracing the algorithm, not by a repeatable test.
 
 <a id="features"></a>
 ## ✨ Features

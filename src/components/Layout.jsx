@@ -1,5 +1,6 @@
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
+import LogoMark from './LogoMark';
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Live Dashboard' },
@@ -10,9 +11,16 @@ const NAV_ITEMS = [
 
 function Logo() {
   return (
-    <Link to="/" className="inline-flex items-center gap-gutter-sm text-on-surface hover:opacity-90 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/25 active:translate-y-0 transition-all duration-state-change ease-state-change">
-      <img src="/logo-icon.png" alt="" className="w-7 h-7 rounded-full" />
-      <span className="font-headline text-title-md text-on-surface">RCA Graph</span>
+    <Link to="/" className="inline-flex items-center gap-gutter-sm text-on-surface">
+      <LogoMark size={30} />
+      <motion.span
+        className="font-headline text-title-md text-on-surface"
+        initial={{ opacity: 0, x: -6 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.3, delay: 0.1 }}
+      >
+        RCA Graph
+      </motion.span>
     </Link>
   );
 }
@@ -26,29 +34,35 @@ export default function Layout({ children }) {
         <div className="max-w-7xl mx-auto px-page-margin h-14 flex items-center justify-between gap-gutter-lg">
           <Logo />
           <nav aria-label="Primary navigation" className="flex items-center gap-gutter-lg">
-            {NAV_ITEMS.map((item) => (
-              <NavLink
+            {NAV_ITEMS.map((item, i) => (
+              <motion.div
                 key={item.to}
-                to={item.to}
-                className={({ isActive }) =>
-                  `relative py-4 font-body text-body-sm transition-all duration-state-change ease-state-change ${
-                    isActive ? 'text-on-surface' : 'text-on-surface-variant hover:text-on-surface'
-                  }`
-                }
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3, delay: 0.05 * i, ease: [0.2, 0, 0, 1] }}
               >
-                {({ isActive }) => (
-                  <>
-                    {item.label}
-                    {isActive && (
-                      <motion.div
-                        layoutId="nav-underline"
-                        className="absolute left-0 right-0 -bottom-[1px] h-[2px] bg-gradient-to-r from-primary to-secondary"
-                        transition={{ type: 'spring', stiffness: 500, damping: 35 }}
-                      />
-                    )}
-                  </>
-                )}
-              </NavLink>
+                <NavLink
+                  to={item.to}
+                  className={({ isActive }) =>
+                    `relative inline-block py-4 font-body text-body-sm transition-all duration-state-change ease-state-change hover:-translate-y-0.5 ${
+                      isActive ? 'text-on-surface' : 'text-on-surface-variant hover:text-on-surface'
+                    }`
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      {item.label}
+                      {isActive && (
+                        <motion.div
+                          layoutId="nav-underline"
+                          className="absolute left-0 right-0 -bottom-[1px] h-[2px] bg-gradient-to-r from-primary to-secondary"
+                          transition={{ type: 'spring', stiffness: 500, damping: 35 }}
+                        />
+                      )}
+                    </>
+                  )}
+                </NavLink>
+              </motion.div>
             ))}
           </nav>
         </div>
