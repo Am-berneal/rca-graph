@@ -71,7 +71,7 @@ export default function GroundedNarrative() {
         transition={{ duration: 0.35 }}
         className="flex flex-col gap-gutter-xs border-b border-outline-variant pb-gutter-md"
       >
-        <h1 className="font-title text-title-lg text-on-surface">Grounded Narrative</h1>
+        <h1 className="font-headline text-headline-lg text-on-surface">Grounded Narrative</h1>
         <p className="font-label text-label-md text-on-surface-variant">
           Sentence-level trust highlighting maps every claim in the AI explanation directly to
           deterministic graph facts from <code>{incidentDetail.id}</code>.

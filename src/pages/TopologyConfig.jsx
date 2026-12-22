@@ -142,6 +142,13 @@ export default function TopologyConfig() {
 
   return (
     <div className="max-w-7xl mx-auto px-page-margin py-gutter-lg flex flex-col gap-gutter-md">
+      <div className="flex flex-col gap-gutter-xs">
+        <h2 className="font-headline text-headline-lg text-on-surface">Topology Config</h2>
+        <p className="font-label text-label-md text-on-surface-variant max-w-lg">
+          The dependency graph is data, not a hardcoded assumption — add, move, or rewire a service here and
+          every downstream page (Dashboard, Trace, Simulator) reasons over the shape you just drew.
+        </p>
+      </div>
       <aside className="bg-surface-container border border-outline rounded-lg px-gutter-md py-2.5 flex items-center gap-gutter-sm">
         <span className="material-symbols-outlined text-on-surface-variant text-[18px] shrink-0">info</span>
         <p className="font-body text-body-sm text-on-surface-variant">

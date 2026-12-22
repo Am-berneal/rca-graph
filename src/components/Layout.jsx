@@ -7,6 +7,8 @@ const NAV_ITEMS = [
   { to: '/incidents', label: 'Incident History' },
   { to: '/trace', label: 'Algorithm Trace' },
   { to: '/narrative', label: 'Grounded Narrative' },
+  { to: '/simulator', label: 'Simulator' },
+  { to: '/fix-verification', label: 'Fix Verification' },
   { to: '/topology', label: 'Topology Config' },
   { to: '/settings', label: 'Settings' },
 ];
@@ -33,9 +35,13 @@ export default function Layout({ children }) {
   return (
     <div className="min-h-screen flex flex-col bg-surface">
       <header className="w-full border-b border-outline-variant bg-surface sticky top-0 z-20 backdrop-blur supports-[backdrop-filter]:bg-surface/90">
-        <div className="max-w-7xl mx-auto px-page-margin h-14 flex items-center justify-between gap-gutter-lg">
+        <div className="max-w-7xl mx-auto px-page-margin h-14 flex items-center justify-between gap-gutter-md">
           <Logo />
-          <nav aria-label="Primary navigation" className="flex items-center gap-gutter-lg">
+          <nav
+            aria-label="Primary navigation"
+            className="flex items-center gap-gutter-md overflow-x-auto no-scrollbar [mask-image:linear-gradient(to_right,transparent,black_12px,black_calc(100%-12px),transparent)]"
+          >
+            <div className="flex items-center gap-gutter-md shrink-0">
             {NAV_ITEMS.map((item, i) => (
               <motion.div
                 key={item.to}
@@ -46,7 +52,7 @@ export default function Layout({ children }) {
                 <NavLink
                   to={item.to}
                   className={({ isActive }) =>
-                    `relative inline-block py-4 font-body text-body-sm transition-all duration-state-change ease-state-change hover:-translate-y-0.5 ${
+                    `relative inline-block whitespace-nowrap py-4 font-body text-body-sm transition-all duration-state-change ease-state-change hover:-translate-y-0.5 ${
                       isActive ? 'text-on-surface' : 'text-on-surface-variant hover:text-on-surface'
                     }`
                   }
@@ -66,6 +72,7 @@ export default function Layout({ children }) {
                 </NavLink>
               </motion.div>
             ))}
+            </div>
           </nav>
         </div>
       </header>

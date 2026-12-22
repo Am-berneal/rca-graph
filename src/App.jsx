@@ -9,6 +9,8 @@ import Settings from './pages/Settings';
 import TopologyConfig from './pages/TopologyConfig';
 import AlgorithmTrace from './pages/AlgorithmTrace';
 import GroundedNarrative from './pages/GroundedNarrative';
+import CounterfactualSimulator from './pages/CounterfactualSimulator';
+import FixVerification from './pages/FixVerification';
 
 export default function App() {
   return (
@@ -23,6 +25,8 @@ export default function App() {
           <Route path="/topology" element={<TopologyConfig />} />
           <Route path="/trace" element={<AlgorithmTrace />} />
           <Route path="/narrative" element={<GroundedNarrative />} />
+          <Route path="/simulator" element={<CounterfactualSimulator />} />
+          <Route path="/fix-verification" element={<FixVerification />} />
           <Route path="/settings" element={<Settings />} />
         </Routes>
       </Layout>

@@ -39,7 +39,13 @@ export default function IncidentHistory() {
   return (
     <div className="max-w-7xl mx-auto px-page-margin py-gutter-xl flex flex-col gap-gutter-lg">
       <section className="flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-md">
-        <h1 className="font-headline text-headline-lg text-on-surface">Incident History</h1>
+        <div className="flex flex-col gap-gutter-xs">
+          <h1 className="font-headline text-headline-lg text-on-surface">Incident History</h1>
+          <p className="font-label text-label-md text-on-surface-variant max-w-lg">
+            Every incident the graph has resolved, searchable by title, service, or root cause — a record you
+            can point to when someone asks "didn't this happen before?"
+          </p>
+        </div>
         <div className="flex flex-wrap items-center gap-gutter-sm">
           <div className="relative flex-1 sm:flex-initial min-w-[240px]">
             <span className="material-symbols-outlined text-on-surface-variant text-[18px] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">

@@ -59,7 +59,7 @@ export default function AlgorithmTrace() {
               <span className="material-symbols-outlined text-[14px]">settings_ethernet</span>
               Deterministic Engine Debugger
             </span>
-            <h1 className="font-title text-title-lg text-on-surface">Algorithm Trace</h1>
+            <h1 className="font-headline text-headline-lg text-on-surface">Algorithm Trace</h1>
             <p className="font-label text-label-md text-on-surface-variant">
               5 steps · replaying the real <code>graph_engine.py</code> decision path for this incident
             </p>
