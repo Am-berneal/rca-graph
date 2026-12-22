@@ -1,4 +1,5 @@
-import { motion } from 'framer-motion';
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { computeRootCause } from '../lib/causalEngine';
 import { ALL_NODES, BASE_EDGES, EVENTS } from '../lib/simulatorScenario';
 import { CRITICALITY, INCIDENT_WINDOW_S } from '../data/businessImpact';
@@ -44,6 +45,7 @@ const TIER_CLASSES = {
 export default function BusinessImpact() {
   const result = computeRootCause(BASE_EDGES, EVENTS, ALL_NODES);
   const chainSet = new Set(result.chain);
+  const [selected, setSelected] = useState(null);
 
   const rows = ALL_NODES.map((id) => {
     const crit = CRITICALITY[id];
@@ -55,6 +57,11 @@ export default function BusinessImpact() {
   const customerFacingAffected = rows.filter((r) => r.inChain && r.customerFacing).length;
   const trafficPct = CRITICALITY.cdn.trafficPct;
   const windowMin = (INCIDENT_WINDOW_S / 60).toFixed(1);
+  const selectedRow = selected ? rows.find((r) => r.id === selected) : null;
+
+  function toggleSelect(id) {
+    setSelected((cur) => (cur === id ? null : id));
+  }
 
   return (
     <div className="max-w-5xl mx-auto px-page-margin py-gutter-lg flex flex-col gap-gutter-lg">
@@ -92,13 +99,14 @@ export default function BusinessImpact() {
           <svg viewBox="0 0 560 180" className="w-full h-auto min-w-[560px]">
             {BASE_EDGES.map(([from, to], i) => {
               const bothInChain = chainSet.has(from) && chainSet.has(to);
+              const touchesSelected = selected && (from === selected || to === selected);
               return (
                 <motion.path
                   key={i}
                   d={pathFor(from, to)}
                   fill="none"
-                  stroke={bothInChain ? '#58A6FF' : '#30363D'}
-                  strokeWidth={bothInChain ? 2 : 1.4}
+                  stroke={touchesSelected ? '#A371F7' : bothInChain ? '#58A6FF' : '#30363D'}
+                  strokeWidth={touchesSelected ? 2.6 : bothInChain ? 2 : 1.4}
                   markerEnd="url(#bi-arrow)"
                   initial={{ pathLength: 0 }}
                   animate={{ pathLength: 1 }}
@@ -116,16 +124,22 @@ export default function BusinessImpact() {
               const n = POS[id];
               const isRoot = id === result.root;
               const inChain = chainSet.has(id);
-              const stroke = isRoot ? '#F85149' : inChain ? '#58A6FF' : '#30363D';
+              const isSelected = selected === id;
+              const stroke = isSelected ? '#A371F7' : isRoot ? '#F85149' : inChain ? '#58A6FF' : '#30363D';
               const fill = isRoot ? '#2D1619' : inChain ? '#0F1F33' : '#161B22';
               return (
                 <motion.g
                   key={id}
                   initial={{ opacity: 0, scale: 0.92 }}
-                  animate={{ opacity: 1, scale: 1 }}
+                  animate={{ opacity: 1, scale: isSelected ? 1.04 : 1 }}
                   transition={{ duration: 0.3, delay: 0.3 + idx * 0.05 }}
+                  onClick={() => toggleSelect(id)}
+                  className="cursor-pointer"
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') toggleSelect(id); }}
                 >
-                  <rect x={n.x} y={n.y} width={n.w} height={n.h} rx={7} fill={fill} stroke={stroke} strokeWidth={isRoot ? 2 : 1.2} />
+                  <rect x={n.x} y={n.y} width={n.w} height={n.h} rx={7} fill={fill} stroke={stroke} strokeWidth={isSelected ? 2.4 : isRoot ? 2 : 1.2} />
                   <text x={n.x + n.w / 2} y={n.y + 19} textAnchor="middle" fontFamily="Geist, sans-serif" fontSize="10.5" fontWeight="600" fill={isRoot ? '#FFA198' : '#E6EDF3'}>
                     {LABELS[id]}
                   </text>
@@ -137,6 +151,51 @@ export default function BusinessImpact() {
             })}
           </svg>
         </div>
+
+        <div className="flex items-center justify-between gap-gutter-sm">
+          <p className="font-label text-label-md text-on-surface-variant">
+            Click a service — in the graph or the table below — to see exactly why it's rated the way it is.
+          </p>
+          {selected && (
+            <button
+              type="button"
+              onClick={() => setSelected(null)}
+              className="font-label text-label-md text-primary hover:underline shrink-0"
+            >
+              Clear selection
+            </button>
+          )}
+        </div>
+
+        <AnimatePresence>
+          {selectedRow && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.25 }}
+              className="overflow-hidden"
+            >
+              <div className="bg-secondary-container/30 border border-secondary rounded-lg p-gutter-md flex flex-col gap-1.5">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-title text-title-md text-on-surface">{LABELS[selectedRow.id]}</h3>
+                  <span className={`inline-flex px-2 py-0.5 rounded-full border font-label text-label-md ${TIER_CLASSES[selectedRow.tier]}`}>
+                    SLA tier {selectedRow.tier}
+                  </span>
+                </div>
+                <p className="font-body text-body-sm text-on-surface-variant">
+                  {selectedRow.isRoot
+                    ? `This is the computed root cause — its own anomaly fired at t+${EVENTS[selectedRow.id]}s, the earliest event with no anomalous ancestor in the dependency graph.`
+                    : selectedRow.inChain
+                      ? `Downstream of the root cause (${LABELS[result.root]}) — its event fired at t+${EVENTS[selectedRow.id]}s, which is why it's counted in the active blast radius and carries ${selectedRow.minutesAtRisk.toFixed(1)} minutes of SLA risk.`
+                      : `Not in the propagation chain — excluded as noise because it isn't downstream of ${LABELS[result.root]} in the dependency graph, regardless of its own timestamp.`}
+                  {' '}{selectedRow.customerFacing ? 'Customer-facing.' : 'Not customer-facing.'}
+                  {selectedRow.id === 'cdn' ? ` Carries ~${selectedRow.trafficPct}% of SLA-protected traffic.` : ''}
+                </p>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </motion.section>
 
       <motion.section
@@ -182,7 +241,10 @@ export default function BusinessImpact() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.25, delay: 0.35 + i * 0.05 }}
                   whileHover={{ backgroundColor: 'rgba(88,166,255,0.06)' }}
-                  className={`border-b border-outline-variant ${!row.inChain ? 'opacity-60' : ''}`}
+                  onClick={() => toggleSelect(row.id)}
+                  className={`border-b cursor-pointer ${
+                    selected === row.id ? 'border-secondary bg-secondary-container/20' : 'border-outline-variant'
+                  } ${!row.inChain ? 'opacity-60' : ''}`}
                 >
                   <td className="py-2.5 pr-gutter-sm font-label text-label-lg text-on-surface">{LABELS[row.id]}</td>
                   <td className="py-2.5 pr-gutter-sm font-body text-body-sm">
