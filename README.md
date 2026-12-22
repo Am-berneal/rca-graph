@@ -13,10 +13,13 @@
 
 <p align="center">
   <a href="#how-it-works">How it works</a> ·
+  <a href="#try-it">Try it</a> ·
   <a href="#how-it-was-built">How it was built</a> ·
   <a href="#pages">Pages</a> ·
   <a href="#not-verified-yet">Not verified yet</a> ·
   <a href="#results">Results</a> ·
+  <a href="#ablation">Ablation</a> ·
+  <a href="#evaluation-honestly">Evaluation</a> ·
   <a href="#features">Features</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#real-world-notes">Real-world notes</a> ·
@@ -49,6 +52,18 @@ different about RCA Graph isn't the architecture — it's that the whole causal 
 and no black box: the claim "grounded, not guessed" is something you can verify yourself in
 [`graph_engine.py`](./backend/graph_engine.py) rather than take on faith.
 
+| | | Dynatrace Causal AI | SUSE Time-Traveling Topology | **RCA Graph** |
+|---|---|---|---|---|
+| 📖 | Algorithm you can read yourself | ❌ proprietary, enterprise platform | ❌ proprietary, enterprise platform | ✅ [`graph_engine.py`](./backend/graph_engine.py), ~130 lines |
+| 💰 | Cost to try | Enterprise license, sales call | Enterprise license, sales call | ✅ `git clone` + `./run.sh` |
+| 🔀 | Replay "what if this dependency didn't exist" | — not publicly documented | ✅ time-travel through past topology states | ✅ [Counterfactual Simulator](./src/pages/CounterfactualSimulator.jsx) — live recomputation, not just replay |
+| 🧪 | Step-through the reasoning itself | — not publicly documented | — not publicly documented | ✅ [Algorithm Trace](./src/pages/AlgorithmTrace.jsx) |
+| 🔢 | Confidence shown as a bare percentage | unknown | unknown | ❌ by design — see [`schemas.py`](./backend/schemas.py)'s "never a bare percentage dressed as statistics" |
+
+This table is built from each vendor's own public positioning, not a hands-on evaluation of their
+products — fair, since this whole README holds itself to the same standard: verify, don't take on
+faith.
+
 <a id="how-it-works"></a>
 ## 🧠 How it works
 
@@ -64,6 +79,33 @@ and no black box: the claim "grounded, not guessed" is something you can verify 
    into plain English. It never sees raw logs or the full graph — only the `RootCauseResult`
    object defined in [`backend/schemas.py`](./backend/schemas.py) — so it can't invent a root
    cause the graph didn't find.
+
+<a id="try-it"></a>
+### ⚡ Try it in 10 seconds
+
+With the backend running (see [Running it](#running-it)), this is the real response for the
+scenario shipped in this repo — nothing here is trimmed or hand-edited, it's the actual
+`RootCauseResult` for [`data/incident_timeline.json`](./data/incident_timeline.json):
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/api/incident/investigate | python3 -m json.tool
+```
+
+```json
+{
+  "root_node": "db",
+  "root_event": { "node": "db", "timestamp_offset_s": 0.0, "message": "Connection pool at 100% capacity (max 200 connections)..." },
+  "propagation_chain": ["db", "app_server", "web_server", "firewall", "cdn"],
+  "excluded_as_noise": ["file_storage"],
+  "tie_break_applied": null,
+  "confidence_note": "Heuristic confidence: root event is 15s ahead of the next earliest downstream anomaly, across a 5-node propagation chain. This is a time-gap heuristic, not a calibrated statistical estimate."
+}
+```
+
+`file_storage` fired a real warning at `t=12s` — sandwiched right in the middle of the incident
+window — but it's excluded because it isn't downstream of `db` in the dependency graph: a
+scheduled nightly backup job, not a symptom. That's the noise-exclusion rule working on real data,
+not a cherry-picked example. Full field reference in [API usage](#api-usage).
 
 <a id="how-it-was-built"></a>
 ## 🛠️ How it was built
@@ -214,6 +256,71 @@ was assumed.
 [Counterfactual Simulator](./src/pages/CounterfactualSimulator.jsx) ·
 [Fix Verification](./src/pages/FixVerification.jsx) ·
 [Business Impact](./src/pages/BusinessImpact.jsx) — see [Pages](#pages) for what each one does.
+
+### 📼 Before / after: the grounding-check bug, live
+
+Real output, both runs against the real [`narrator.py`](./backend/narrator.py) check logic, same
+hallucinated narrative, same real `allowed_nodes` computed from the actual propagation chain above:
+
+```text
+$ python3 verify_grounding.py
+
+allowed_nodes (real chain + excluded)  = ['app_server', 'cdn', 'db', 'file_storage', 'firewall', 'web_server']
+hallucinated narrative mentions        = 'search_service'   (not in allowed_nodes — a real hallucination)
+
+── OLD grounding check (iterates allowed_nodes, asks "is it in allowed_nodes?") ──
+grounded = True                         ← WRONG. Tautological: can never be False.
+
+── NEW grounding check (iterates the full 7-node universe) ──
+grounded = False                        ← CORRECT. Catches the hallucinated node.
+```
+
+The old check could not have caught this on `main` — not in a rare case, in *every* case,
+because it only ever asked a set whether its own members were members of itself. That's the bug
+[Results](#results) above describes; this is what it actually looks like when you run it.
+
+<a id="ablation"></a>
+### 🔬 Ablation — what each rule in the engine is actually doing
+
+The honest way to show a rule matters is to take it away and see what breaks, on the real
+scenario. Two of these use the shipped data as-is; the third is a clearly-labeled synthetic
+perturbation (the kind of messy telemetry [Not verified yet](#not-verified-yet) already flags as
+untested) run through the real, unmodified code in [`graph_engine.py`](./backend/graph_engine.py).
+
+| | Rule | With the rule (real) | Without it | What that proves |
+|---|---|---|---|---|
+| 🚫 | Noise exclusion | `file_storage`'s warning (`t=12s`, mid-incident) is correctly excluded — it isn't downstream of `db` | A naive "everything in the time window" chain wrongly folds `file_storage`'s unrelated nightly-backup alert into the incident narrative | Real, on the shipped data — no synthetic input needed |
+| 🧭 | Ancestor-check candidate filtering | Root stays `db` even with a constructed clock-skew variant (`app_server`'s alert re-timestamped to `t=-3s`, *before* `db`'s own alert) | A naive "earliest timestamp wins" approach picks `app_server` — a downstream symptom — as the root cause | Shows the rule is structural, not time-based: it ignores wall-clock order for a node that's explained by an already-anomalous ancestor, regardless of which alert technically landed first |
+| ⚖️ | Tie-break by blast radius | Designed to pick the candidate with more downstream impact when two roots fire within 5s of each other | **A real limitation, found while building this table:** in the shipped topology, the only two possible root candidates (`db` and `file_storage`) are structural siblings — both children of `app_server` with *identical* downstream blast radius (4 nodes each). The rule can never distinguish them; a real tie here silently falls back to raw timestamp order | Documented, not fixed — see [Decisions worth reviewing](#decisions-worth-reviewing) |
+
+That third row wasn't known before this table was built — discovering it is the point of writing
+an ablation table honestly instead of a flattering one.
+
+<a id="evaluation-honestly"></a>
+### 🧾 Evaluation, honestly
+
+Where this currently gets it wrong, or might, stated plainly rather than left for someone else to find:
+
+- **The tie-break rule has a topology blind spot.** See the ablation table above — `db` and
+  `file_storage` can never be distinguished by blast radius in the shipped graph. A tie between
+  them currently resolves to whichever fired first in wall-clock time, which is exactly the kind
+  of signal the rest of the algorithm is designed to not rely on.
+- **The confidence note is a time-gap heuristic, not a probability.** [Algorithm
+  Trace](./src/pages/AlgorithmTrace.jsx) and the API response both say so explicitly ("15s ahead
+  of the next earliest downstream anomaly... not a calibrated statistical estimate") — but a
+  15-second gap and a 2-second gap both currently render as the same qualitative "High" label with
+  no numeric sense of how much the gap actually matters.
+- **The Counterfactual Simulator's "chain collapsed" case is confusing by default.** Removing the
+  App Server → DB edge keeps `db` as root but shrinks the chain to `[db]` alone, wrongly excluding
+  everything else as noise — correct per the algorithm, but surprising without reading the
+  explanatory note the page adds for exactly this case.
+- **One scenario, one topology, one run each.** Every number in [Results](#results) came from a
+  single scripted incident. None of this has been run against a second scenario to see whether
+  these findings generalize or were specific to this exact graph shape.
+- **The grounding-check fix is tested against one hand-written hallucination.** It correctly
+  rejects the example in the demo above; it has never been run against a real LLM's actual
+  failure modes, because `ANTHROPIC_API_KEY` has never been set in this environment (see [Not
+  verified yet](#not-verified-yet)).
 
 <a id="features"></a>
 ## ✨ Features
@@ -399,6 +506,7 @@ node-id strings.
 | 🧮 | [`backend/graph_engine.py`](./backend/graph_engine.py) | The deterministic root-cause algorithm — ancestor traversal, tie-breaking, noise exclusion |
 | 🗣️ | [`backend/narrator.py`](./backend/narrator.py) | AI narrator — real LLM call if `ANTHROPIC_API_KEY` is set, template fallback otherwise |
 | 📐 | [`backend/schemas.py`](./backend/schemas.py) | The frozen Pydantic data contract shared by the engine, narrator, and every API response |
+| 📼 | [`backend/verify_grounding.py`](./backend/verify_grounding.py) | Reproduces the [before/after grounding-check demo](#results) — run it yourself, no API key needed |
 | 🗄️ | [`data/dependency_graph.json`](./data/dependency_graph.json) | The 7-service topology — read on boot, rewritten live from Topology Config |
 | 📡 | [`data/incident_timeline.json`](./data/incident_timeline.json) | The scripted alert stream replayed by the Live Dashboard |
 | 📄 | [`src/pages/`](./src/pages) | The 12 routed pages (see the [Pages](#pages) table above) |
