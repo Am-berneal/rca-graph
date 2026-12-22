@@ -6,6 +6,7 @@ const NAV_ITEMS = [
   { to: '/dashboard', label: 'Live Dashboard' },
   { to: '/incidents', label: 'Incident History' },
   { to: '/trace', label: 'Algorithm Trace' },
+  { to: '/narrative', label: 'Grounded Narrative' },
   { to: '/topology', label: 'Topology Config' },
   { to: '/settings', label: 'Settings' },
 ];
