@@ -9,6 +9,7 @@ const NAV_ITEMS = [
   { to: '/narrative', label: 'Grounded Narrative' },
   { to: '/simulator', label: 'Simulator' },
   { to: '/fix-verification', label: 'Fix Verification' },
+  { to: '/business-impact', label: 'Business Impact' },
   { to: '/topology', label: 'Topology Config' },
   { to: '/settings', label: 'Settings' },
 ];

@@ -33,20 +33,22 @@ export default function IncidentReport() {
             <span className="font-body text-body-sm">Back to Incident Detail</span>
           </Link>
           <div className="flex items-center gap-gutter-sm">
-            <button
+            <motion.button
+              whileTap={{ scale: 0.96 }}
               onClick={copyLink}
               className="inline-flex items-center justify-center gap-gutter-xs px-3.5 py-1.5 rounded-lg bg-surface-container text-on-surface border border-outline font-body text-label-lg hover:bg-surface-container-high hover:-translate-y-0.5 hover:border-primary/60 transition-all duration-state-change ease-state-change cursor-pointer"
             >
               <span className="material-symbols-outlined text-[16px]">link</span>
               {copied ? 'Link copied' : 'Copy link'}
-            </button>
-            <button
+            </motion.button>
+            <motion.button
+              whileTap={{ scale: 0.96 }}
               onClick={exportPdf}
               className="inline-flex items-center justify-center gap-gutter-xs px-3.5 py-1.5 rounded-lg bg-gradient-to-br from-primary to-secondary text-white shadow-md shadow-secondary/20 font-body text-label-lg hover:opacity-90 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/25 active:translate-y-0 transition-all duration-state-change ease-state-change cursor-pointer"
             >
               <span className="material-symbols-outlined text-[16px]">picture_as_pdf</span>
               {exporting ? 'Preparing…' : 'Export as PDF'}
-            </button>
+            </motion.button>
           </div>
         </div>
       </header>

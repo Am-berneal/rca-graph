@@ -11,6 +11,7 @@ import AlgorithmTrace from './pages/AlgorithmTrace';
 import GroundedNarrative from './pages/GroundedNarrative';
 import CounterfactualSimulator from './pages/CounterfactualSimulator';
 import FixVerification from './pages/FixVerification';
+import BusinessImpact from './pages/BusinessImpact';
 
 export default function App() {
   return (
@@ -27,6 +28,7 @@ export default function App() {
           <Route path="/narrative" element={<GroundedNarrative />} />
           <Route path="/simulator" element={<CounterfactualSimulator />} />
           <Route path="/fix-verification" element={<FixVerification />} />
+          <Route path="/business-impact" element={<BusinessImpact />} />
           <Route path="/settings" element={<Settings />} />
         </Routes>
       </Layout>
