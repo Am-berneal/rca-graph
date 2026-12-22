@@ -40,7 +40,7 @@ export default function Layout({ children }) {
           <Logo />
           <nav
             aria-label="Primary navigation"
-            className="flex items-center gap-gutter-md overflow-x-auto no-scrollbar [mask-image:linear-gradient(to_right,transparent,black_12px,black_calc(100%-12px),transparent)]"
+            className="flex items-center gap-gutter-md overflow-x-auto no-scrollbar px-3 -mx-3 [mask-image:linear-gradient(to_right,transparent,black_16px,black_calc(100%-16px),transparent)]"
           >
             <div className="flex items-center gap-gutter-md shrink-0">
             {NAV_ITEMS.map((item, i) => (
