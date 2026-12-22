@@ -245,12 +245,20 @@ was assumed.
 ## 🏗️ Architecture
 
 <p align="center">
-  <img src="./docs/architecture-diagram.png" alt="RCA Graph architecture diagram — frontend pages calling FastAPI, which invokes the Python graph engine and narrator, backed by JSON data files; the Counterfactual Simulator calls a verified JS port of the engine directly in the browser" width="100%" />
+  <img src="./docs/architecture-diagram-v2.png" alt="RCA Graph layered system architecture — client layer (12 React pages, Framer Motion, the client-side causalEngine.js) on top of FastAPI, which invokes the Python reasoning layer (graph_engine.py, narrator.py, schemas.py), backed by the JSON/JS data layer" width="100%" />
 </p>
 
 The one arrow worth lingering on: `graph_engine.py` → `narrator.py` carries only the already-computed
 `RootCauseResult` — never raw logs, never the full graph. The LLM narrates a finding it had no part
 in producing; it can't quietly re-diagnose the incident on its own.
+
+<details>
+<summary>Alternate view — dependency/data-flow diagram</summary>
+<br>
+<p align="center">
+  <img src="./docs/architecture-diagram.png" alt="RCA Graph dependency diagram — frontend pages calling FastAPI, which invokes the Python graph engine and narrator, backed by JSON data files; the Counterfactual Simulator calls a verified JS port of the engine directly in the browser" width="100%" />
+</p>
+</details>
 
 | | Layer | Technology | Role |
 |---|---|---|---|
