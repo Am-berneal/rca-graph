@@ -16,6 +16,7 @@
   <a href="#how-it-was-built">How it was built</a> ·
   <a href="#pages">Pages</a> ·
   <a href="#not-verified-yet">Not verified yet</a> ·
+  <a href="#results">Results</a> ·
   <a href="#features">Features</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#running-it">Run locally</a> ·
@@ -28,7 +29,7 @@
 
 A deterministic causal-graph root-cause-analysis (RCA) engine for incident response, with a
 constrained LLM narrator and a full React UI. This is the React rebuild of the original
-AI-designed prototype — same backend logic, a complete 7-page app on top of it.
+AI-designed prototype — same backend logic, a complete 12-page app on top of it.
 
 One single pane of glass for the whole incident lifecycle — alerts, dependency graph,
 root-cause isolation, AI narration, and suggested remediation all live on one dashboard,
@@ -84,7 +85,7 @@ LLM involved. [`narrator.py`](./backend/narrator.py) only ever receives that pre
 the AI narrates the finding, it can't re-diagnose it.
 
 **React rebuild.** The static design export was rebuilt as a full React app —
-[React Router](https://reactrouter.com/) wiring up 7 routed pages, [Framer Motion](https://motion.dev/)
+[React Router](https://reactrouter.com/) wiring up 7 routed pages (later grown to 12, see below), [Framer Motion](https://motion.dev/)
 driving animated graph highlighting, staggered alert entry, and page transitions the static
 export never had.
 
@@ -98,24 +99,42 @@ framing — all shipped into [Incident Dashboard](./src/pages/IncidentDashboard.
 | | |
 |---|---|
 | Services in the dependency graph | 7 |
-| Routed pages | 7 |
+| Routed pages | 12 |
+| New pages added in the reasoning-engine pass | 5 |
 | Scripted incident events replayed | 5 |
 | Customer use-cases reviewed for validation | 1,302 + 1,000+ |
 | IT-ops / incident-relevant examples found in that research | ~20 |
 | Features shipped directly from that research | 6 |
+| Real bugs found and fixed while building the reasoning pages | 3 |
+
+**Second pass — the reasoning engine.** A follow-up round took the same discipline (research
+first, build second, verify third) and pointed it at the thing judges actually poke at: *is the
+reasoning itself inspectable, or just the UI?* That produced five new pages — [Algorithm
+Trace](./src/pages/AlgorithmTrace.jsx), [Grounded Narrative](./src/pages/GroundedNarrative.jsx),
+[Counterfactual Simulator](./src/pages/CounterfactualSimulator.jsx), [Fix
+Verification](./src/pages/FixVerification.jsx), and [Business
+Impact](./src/pages/BusinessImpact.jsx) — plus a from-scratch JS port of the backend's own
+algorithm, [`src/lib/causalEngine.js`](./src/lib/causalEngine.js), verified line-by-line against
+[`graph_engine.py`](./backend/graph_engine.py) before a single pixel was built on top of it. See
+[Results](#results) below for exactly what that pass found.
 
 <a id="pages"></a>
 ## 📄 Pages
 
-| Page | Route | What it does |
-|---|---|---|
-| [Overview](./src/pages/Overview.jsx) | `/` | Landing page explaining the mechanism |
-| [Live Dashboard](./src/pages/IncidentDashboard.jsx) | `/dashboard` | Real alert stream + **live** investigate flow against the backend |
-| [Incident History](./src/pages/IncidentHistory.jsx) | `/incidents` | Searchable/filterable list of past incidents (sample data) |
-| [Incident Detail](./src/pages/IncidentDetail.jsx) | `/incidents/:id` | Full propagation chain, narrative, evidence, ruled-out list, suggested remediation |
-| [Incident Report](./src/pages/IncidentReport.jsx) | `/incidents/:id/report` | Printable/exportable incident report |
-| [Topology Config](./src/pages/TopologyConfig.jsx) | `/topology` | **Live** drag-and-drop graph editor — reads and writes the real `dependency_graph.json` via the backend |
-| [Settings](./src/pages/Settings.jsx) | `/settings` | AI narration provider config, integrations, notifications, API keys |
+| | Page | Route | What it does |
+|---|---|---|---|
+| 🏠 | [Overview](./src/pages/Overview.jsx) | `/` | Landing page explaining the mechanism |
+| 📡 | [Live Dashboard](./src/pages/IncidentDashboard.jsx) | `/dashboard` | Real alert stream + **live** investigate flow against the backend |
+| 🗂️ | [Incident History](./src/pages/IncidentHistory.jsx) | `/incidents` | Searchable/filterable list of past incidents (sample data) |
+| 🔎 | [Incident Detail](./src/pages/IncidentDetail.jsx) | `/incidents/:id` | Full propagation chain, narrative, evidence, ruled-out list, suggested remediation |
+| 🖨️ | [Incident Report](./src/pages/IncidentReport.jsx) | `/incidents/:id/report` | Printable/exportable incident report |
+| 🧪 | [Algorithm Trace](./src/pages/AlgorithmTrace.jsx) | `/trace` | Step-by-step replay of the root-cause algorithm itself — candidates, ancestor checks, tie-breaks, blast-radius math, all computed live from real data, not scripted |
+| 🧵 | [Grounded Narrative](./src/pages/GroundedNarrative.jsx) | `/narrative` | Click any clause of the AI's narrative to see the exact graph fact it's grounded in — a glass-box view of the narration step |
+| 🔀 | [Counterfactual Simulator](./src/pages/CounterfactualSimulator.jsx) | `/simulator` | Remove or add an edge in the topology and watch [`causalEngine.js`](./src/lib/causalEngine.js) **actually recompute** the root cause, live, in the browser |
+| ✅ | [Fix Verification](./src/pages/FixVerification.jsx) | `/fix-verification` | Tracks whether a shipped remediation actually held, or the same root cause recurred |
+| 💸 | [Business Impact](./src/pages/BusinessImpact.jsx) | `/business-impact` | Translates the propagation chain into SLA tiers and minutes-at-risk per service — for the stakeholders who don't read graphs |
+| 🧭 | [Topology Config](./src/pages/TopologyConfig.jsx) | `/topology` | **Live** drag-and-drop graph editor — reads and writes the real `dependency_graph.json` via the backend |
+| ⚙️ | [Settings](./src/pages/Settings.jsx) | `/settings` | AI narration provider config, integrations, notifications, API keys |
 
 <a id="whats-real-vs-simulated"></a>
 ## 🔍 What's real vs. simulated
@@ -171,6 +190,27 @@ the "manually configured, not auto-discovered" banner on Topology Config).
 - **No automated test suite.** Correctness of `graph_engine.py` against the shipped scenario was
   checked by hand-tracing the algorithm, not by a repeatable test.
 
+<a id="results"></a>
+## 📊 Results
+
+Not aspirational metrics — every row below is a real diff, a real verification script, or a cited
+public source. "Verification" means what was actually run before the fix was trusted, not what
+was assumed.
+
+| 🐞 What was checked | 🔬 What was found | 🛠️ Fix | ✔️ How it was verified |
+|---|---|---|---|
+| Narrator's grounding check ([`narrator.py`](./backend/narrator.py)) | The check was tautological — it iterated over `allowed_nodes` asking if each was `in allowed_nodes`, so it could **never** return `False`, no matter what the AI hallucinated | Rewrote it to iterate over the full known-node universe instead | Ran both versions against a hand-written hallucinated narrative mentioning two nodes outside the real chain: old logic → `True` (wrong, missed it), new logic → `False` (correct) |
+| Early-warning badge ([`IncidentDashboard.jsx`](./src/pages/IncidentDashboard.jsx)) | Hardcoded to watch `search_service` — but hand-tracing [`graph_engine.py`](./backend/graph_engine.py) against the real [`incident_timeline.json`](./data/incident_timeline.json) shows `search_service` has zero events in that scenario, so the badge could never fire | Now derives the watched node live from actual event severities instead of a fixed guess | Re-ran the real algorithm by hand against the real scenario data; confirmed `file_storage`, not `search_service`, is the node that's actually excluded as noise |
+| `react-router-dom` version ([`package.json`](./package.json)) | Declared `6.28.2`, but `package-lock.json` and `node_modules` had `^7.18.7` actually resolved — a silent drift between the manifest and reality | Corrected the declared version to match what's actually installed | Diffed `package.json` against `package-lock.json` directly |
+| Counterfactual Simulator mockup's scripted claim | Mockup asserted that removing the App Server → DB edge flips the root cause to App Server | [`causalEngine.js`](./src/lib/causalEngine.js) (a verified JS port of the real algorithm) shows the root **stays `db`** — removing an inbound edge can't change whose ancestors include it — but the propagation *chain* does collapse | Built genuinely interactive edge toggling with live recomputation instead of faking the mockup's claimed outcome; added an honest "chain collapsed" explanation for this exact case |
+| "Deterministic topology + constrained AI narration" positioning | Assumed, going in, this combination wasn't already a 2026 commodity pattern | Checked: Dynatrace's Causal AI / Smartscape and SUSE Observability's Time-Traveling Topology both ship the same core architecture as flagship 2026 features | See [Where this sits](#where-this-sits) — reframed the pitch around legibility and inspectability rather than novelty |
+
+**Shipped directly from that pass:** [Algorithm Trace](./src/pages/AlgorithmTrace.jsx) ·
+[Grounded Narrative](./src/pages/GroundedNarrative.jsx) ·
+[Counterfactual Simulator](./src/pages/CounterfactualSimulator.jsx) ·
+[Fix Verification](./src/pages/FixVerification.jsx) ·
+[Business Impact](./src/pages/BusinessImpact.jsx) — see [Pages](#pages) for what each one does.
+
 <a id="features"></a>
 ## ✨ Features
 
@@ -187,6 +227,12 @@ the "manually configured, not auto-discovered" banner on Topology Config).
 | Printable / exportable incident report | Frontend | ✅ Live |
 | Settings — narration provider, integrations, notifications, API keys | Frontend | ✅ Live (local state only) |
 | Offline fallback — Dashboard and Topology Config work with no backend running | Frontend | ✅ Live |
+| Algorithm Trace — step-through replay of candidate filtering, ancestor checks, tie-breaks | Frontend | ✅ Live |
+| Grounded Narrative — click a clause of the AI narration, see the exact fact it's grounded in | Frontend | ✅ Live |
+| Counterfactual Simulator — edit the topology, re-run the real algorithm in-browser | Frontend | ✅ Live |
+| Fix Verification — tracks whether a shipped remediation held or the root cause recurred | Frontend | ✅ Live (sample data) |
+| Business Impact — propagation chain translated into SLA tiers + minutes-at-risk | Frontend | ✅ Live |
+| Animated SVG logo mark — pulsing root, traveling edge dots, spring-in, hover transform | Frontend | ✅ Live |
 | Persistence layer for real incident history | Backend | 🔜 Planned |
 | Live alert ingestion (webhook / Prometheus / Datadog) instead of a scripted timeline | Backend | 🔜 Planned |
 | Multi-tenant auth | Backend | 🔜 Planned |
@@ -199,7 +245,8 @@ the "manually configured, not auto-discovered" banner on Topology Config).
 | Graph engine | Python — deterministic ancestor/BFS traversal | Finds the root cause, computes the propagation chain |
 | AI narration | [Anthropic Claude API](https://docs.claude.com/), template fallback | Turns the structured result into plain English |
 | API | [FastAPI](https://fastapi.tiangolo.com/) + [Pydantic](https://docs.pydantic.dev/) | Frozen data contract, `/api/incident/investigate`, `/api/graph` |
-| Frontend | [React](https://react.dev/) + [Vite](https://vite.dev/) + [React Router](https://reactrouter.com/) | The 7-page SPA |
+| Frontend | [React](https://react.dev/) + [Vite](https://vite.dev/) + [React Router](https://reactrouter.com/) | The 12-page SPA |
+| Client-side reasoning engine | Hand-ported JS, verified against the Python original | Powers the Counterfactual Simulator's live, in-browser recomputation |
 | Animation | [Framer Motion](https://motion.dev/) | Page transitions, graph highlighting, micro-interactions |
 | Styling | [Tailwind CSS](https://tailwindcss.com/) | Design tokens frozen from the original design export |
 
@@ -207,13 +254,19 @@ the "manually configured, not auto-discovered" banner on Topology Config).
 src/
 ├── components/
 │   ├── DependencyGraphSVG.jsx   # animated SVG topology, shared by Dashboard + Topology Config
+│   ├── CounterfactualGraph.jsx  # editable SVG graph for the Counterfactual Simulator
+│   ├── LogoMark.jsx             # animated SVG logo — pulsing root, traveling edge dots
 │   ├── Layout.jsx               # header/nav, logo, animated route transitions
 │   └── SourceTag.jsx            # "Live LLM call" vs "Template fallback" badge
-├── pages/                       # the 7 routed pages (see Pages above)
+├── pages/                       # the 12 routed pages (see Pages above)
 ├── lib/
-│   └── api.js                   # fetch client for the FastAPI backend
+│   ├── api.js                   # fetch client for the FastAPI backend
+│   ├── causalEngine.js          # verified JS port of backend/graph_engine.py
+│   └── simulatorScenario.js     # topology + events shared by the Simulator
 └── data/
-    └── mockIncidents.js         # sample incident history (no persistence layer yet)
+    ├── mockIncidents.js         # sample incident history (no persistence layer yet)
+    ├── fixVerification.js       # sample remediation-tracking records
+    └── businessImpact.js        # per-node SLA tiers, derived incident window
 ```
 
 <a id="running-it"></a>
@@ -308,11 +361,17 @@ node-id strings.
 | [`backend/schemas.py`](./backend/schemas.py) | The frozen Pydantic data contract shared by the engine, narrator, and every API response |
 | [`data/dependency_graph.json`](./data/dependency_graph.json) | The 7-service topology — read on boot, rewritten live from Topology Config |
 | [`data/incident_timeline.json`](./data/incident_timeline.json) | The scripted alert stream replayed by the Live Dashboard |
-| [`src/pages/`](./src/pages) | The 7 routed pages (see the [Pages](#pages) table above) |
+| [`src/pages/`](./src/pages) | The 12 routed pages (see the [Pages](#pages) table above) |
 | [`src/components/DependencyGraphSVG.jsx`](./src/components/DependencyGraphSVG.jsx) | The animated SVG dependency graph used on Dashboard + Topology Config |
+| [`src/components/CounterfactualGraph.jsx`](./src/components/CounterfactualGraph.jsx) | Editable SVG graph powering the Counterfactual Simulator |
+| [`src/components/LogoMark.jsx`](./src/components/LogoMark.jsx) | Animated SVG recreation of the app logo used in the header |
 | [`src/components/Layout.jsx`](./src/components/Layout.jsx) | Shared header/nav, logo, animated route transitions |
 | [`src/lib/api.js`](./src/lib/api.js) | Thin fetch client the frontend uses to talk to the backend |
+| [`src/lib/causalEngine.js`](./src/lib/causalEngine.js) | Verified JS port of `graph_engine.py`, used for live in-browser recomputation |
+| [`src/lib/simulatorScenario.js`](./src/lib/simulatorScenario.js) | Topology + event data shared by the Counterfactual Simulator |
 | [`src/data/mockIncidents.js`](./src/data/mockIncidents.js) | Sample incident history backing the History/Detail/Report pages |
+| [`src/data/fixVerification.js`](./src/data/fixVerification.js) | Sample remediation-tracking records backing Fix Verification |
+| [`src/data/businessImpact.js`](./src/data/businessImpact.js) | Per-node SLA tiers + the derived incident window used by Business Impact |
 | [`tailwind.config.js`](./tailwind.config.js) | Design tokens (colors, type scale, spacing, radius) lifted from the original design system |
 | [`run.sh`](./run.sh) | Installs dependencies and starts backend + frontend together |
 
@@ -325,6 +384,10 @@ node-id strings.
 - [x] Live topology editor wired to the backend
 - [x] Animated dependency graph (shimmer sweep, pulse ring, idle breathing)
 - [x] Time-to-root-cause metric, early-warning badge, auto-suggested remediation
+- [x] Verified JS port of the root-cause algorithm, running live in the browser
+- [x] Five reasoning-focused pages: Algorithm Trace, Grounded Narrative, Counterfactual
+      Simulator, Fix Verification, Business Impact
+- [x] Animated SVG logo mark
 - [ ] Persistence layer for real incident history
 - [ ] Live alert ingestion (webhook / Prometheus / Datadog)
 - [ ] Multi-tenant auth
