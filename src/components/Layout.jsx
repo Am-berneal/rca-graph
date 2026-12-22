@@ -5,6 +5,7 @@ import LogoMark from './LogoMark';
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Live Dashboard' },
   { to: '/incidents', label: 'Incident History' },
+  { to: '/trace', label: 'Algorithm Trace' },
   { to: '/topology', label: 'Topology Config' },
   { to: '/settings', label: 'Settings' },
 ];

@@ -7,6 +7,7 @@ import IncidentHistory from './pages/IncidentHistory';
 import IncidentReport from './pages/IncidentReport';
 import Settings from './pages/Settings';
 import TopologyConfig from './pages/TopologyConfig';
+import AlgorithmTrace from './pages/AlgorithmTrace';
 
 export default function App() {
   return (
@@ -19,6 +20,7 @@ export default function App() {
           <Route path="/incidents/:id" element={<IncidentDetail />} />
           <Route path="/incidents/:id/report" element={<IncidentReport />} />
           <Route path="/topology" element={<TopologyConfig />} />
+          <Route path="/trace" element={<AlgorithmTrace />} />
           <Route path="/settings" element={<Settings />} />
         </Routes>
       </Layout>
