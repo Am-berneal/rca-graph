@@ -12,6 +12,11 @@ dist
 dist-ssr
 *.local
 
+# Runtime state, not source -- recreated empty on next backend startup
+backend/__pycache__/
+backend/rca_graph.db
+backend/rca_graph.db-journal
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

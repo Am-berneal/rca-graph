@@ -536,10 +536,70 @@ node-id strings.
 - [x] Five reasoning-focused pages: Algorithm Trace, Grounded Narrative, Counterfactual
       Simulator, Fix Verification, Business Impact
 - [x] Animated SVG logo mark
-- [ ] Persistence layer for real incident history
-- [ ] Live alert ingestion (webhook / Prometheus / Datadog)
-- [ ] Multi-tenant auth
+- [x] Persistence layer for real incident history
+- [x] Live alert ingestion (webhook / Prometheus / Datadog)
+- [x] Multi-tenant auth
 - [ ] Deployed live demo
+
+See [Persistence, live ingestion, and multi-tenancy](#infra-roadmap) below for exactly what
+each of these three means in practice, and what's still a demo simplification within them.
+The last item needs an actual hosting account (Render/Railway/Vercel) connected to this repo,
+which isn't something that can be done from inside the repo itself — it's not started yet.
+
+<a id="infra-roadmap"></a>
+### 🧱 Persistence, live ingestion, and multi-tenancy
+
+All three backend endpoints below require an `X-Tenant-Key` header. Two demo tenant keys ship
+with the backend: `demo-key-acme` and `demo-key-globex` — two made-up company names, not real
+customers. The shipped React app always sends `demo-key-acme`; there's no login screen, just a
+fixed key (see [`src/lib/api.js`](./src/lib/api.js)).
+
+**Persistence** — every investigate/webhook call now writes a real row to a SQLite database
+(`backend/rca_graph.db`, gitignored — it's runtime state, created fresh on first startup), keyed
+by tenant. `GET /api/incidents` and `GET /api/incidents/{id}` read that history back out:
+
+```bash
+curl -s http://127.0.0.1:8000/api/incidents -H "X-Tenant-Key: demo-key-acme"
+```
+
+**Live alert ingestion** — `POST /api/webhook/alerts` accepts the exact JSON shape
+[Prometheus Alertmanager's `webhook_config`](https://prometheus.io/docs/alerting/latest/configuration/#webhook_config)
+actually POSTs (Datadog's generic webhook integration can be templated into the same shape).
+Each alert is converted into a real `IncidentEvent` and run through the same
+`GraphEngine.compute_root_cause` used everywhere else in this app — not a second, parallel,
+fake code path:
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/api/webhook/alerts \
+  -H "X-Tenant-Key: demo-key-acme" -H "Content-Type: application/json" -d '{
+  "alerts": [
+    {"labels": {"instance": "db", "severity": "critical", "alertname": "ConnPoolSaturation"},
+     "annotations": {"summary": "DB pool exhausted"}, "startsAt": "2026-12-27T05:00:00Z"},
+    {"labels": {"instance": "app_server", "severity": "critical", "alertname": "UpstreamTimeout"},
+     "annotations": {"summary": "App server 504s"}, "startsAt": "2026-12-27T05:00:15Z"}
+  ]
+}'
+```
+
+What's still simulated here: no monitoring stack is actually wired up to call this endpoint in
+this demo — you POST to it yourself, as above. The endpoint and the alert→event conversion are
+real; the traffic driving it is not.
+
+**Multi-tenant auth** — every endpoint is scoped by tenant: topology edits, incident history,
+and alert ingestion for `acme` are invisible to and unaffected by `globex`, and vice versa.
+This is checkable, not just asserted — save a topology edit as one tenant and confirm the other
+tenant's graph is untouched:
+
+```bash
+curl -s http://127.0.0.1:8000/api/graph -H "X-Tenant-Key: demo-key-acme"   | python3 -c "import json,sys;print(len(json.load(sys.stdin)['nodes']),'nodes')"
+curl -s http://127.0.0.1:8000/api/graph -H "X-Tenant-Key: demo-key-globex" | python3 -c "import json,sys;print(len(json.load(sys.stdin)['nodes']),'nodes')"
+# edit globex's topology, then re-run both curls above -- only globex's count changes
+```
+
+What's still a demo simplification: the tenant-key set is hardcoded in `backend/main.py`
+rather than issued through a real signup/rotation flow, and there's no per-tenant rate
+limiting or billing. That's a reasonable scope cut for a personal project, not a claim that
+this is production-grade auth.
 
 <a id="contributing"></a>
 ## 🤝 Contributing
