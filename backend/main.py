@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 import db
+import system_monitor
 from schemas import DependencyGraph, IncidentEvent, GraphEdge, GraphNode
 from graph_engine import GraphEngine
 from narrator import narrate
@@ -152,6 +153,35 @@ def get_events(tenant_id: str = Depends(get_tenant_id)):
     fixture data, not anyone's real incident history (that part is real --
     see /api/incidents)."""
     return [e.model_dump() for e in sorted(EVENTS, key=lambda e: e.timestamp_offset_s)]
+
+
+@app.get("/api/system/health")
+def system_health(tenant_id: str = Depends(get_tenant_id)):
+    """
+    Real: live introspection (via psutil) of the actual machine this backend
+    process is running on right now -- genuinely different from the
+    scripted demo timeline and webhook-ingested alerts above, which both
+    represent the synthetic 7-service topology (see data/dependency_graph.json).
+
+    Honest limitation: this prototype doesn't deploy db/app_server/web_server
+    as separate real machines, so "app server" here means "the real uvicorn
+    process serving this API" and "web server" means "a detected Vite
+    dev-server process" -- both found by matching process command lines, not
+    by querying a real service registry. This reports what's actually
+    running on this one host right now; it is not a claim that the
+    synthetic topology above is deployed as real infrastructure.
+    """
+    return {
+        "checked_at": datetime.now(timezone.utc).isoformat(),
+        "host": system_monitor.host_status(),
+        "app_server": system_monitor.process_status(
+            "App Server (this API's own process)", ["uvicorn", "main:app"]
+        ),
+        "web_server": system_monitor.process_status(
+            "Web Server (Vite dev server)", ["vite"]
+        ),
+        "database": system_monitor.db_file_status(db.DB_PATH),
+    }
 
 
 @app.post("/api/incident/investigate")

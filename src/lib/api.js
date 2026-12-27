@@ -33,6 +33,7 @@ export const api = {
     request('/api/graph', { method: 'PUT', body: JSON.stringify(graph) }),
   getIncidentHistory: () => request('/api/incidents'),
   getIncident: (id) => request(`/api/incidents/${id}`),
+  getSystemHealth: () => request('/api/system/health'),
 };
 
 export { API_BASE, TENANT_KEY };

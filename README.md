@@ -187,9 +187,13 @@ algorithm, [`src/lib/causalEngine.js`](./src/lib/causalEngine.js), verified line
 | 🧮 | Root-cause graph algorithm ([`graph_engine.py`](./backend/graph_engine.py)) | ✅ actual ancestor/BFS traversal, tie-breaking, noise exclusion | |
 | ⚡ | [`/api/incident/investigate`](./backend/main.py) | ✅ runs the real engine + narrator every call | |
 | 🗣️ | LLM narration ([`narrator.py`](./backend/narrator.py)) | ✅ real call if `ANTHROPIC_API_KEY` set | honestly-labeled template fallback otherwise |
-| 🧭 | Topology Config save | ✅ writes to [`data/dependency_graph.json`](./data/dependency_graph.json), reloads the live engine | topology is hand-edited, not auto-discovered |
+| 🧭 | Topology Config save | ✅ writes to this tenant's row in [`backend/rca_graph.db`](./backend/db.py) (SQLite), reloads that tenant's live engine | topology is hand-edited, not auto-discovered; a tenant with no saved edit falls back to the shared [`data/dependency_graph.json`](./data/dependency_graph.json) |
 | 📡 | Alert stream (Dashboard) | | scripted timeline ([`data/incident_timeline.json`](./data/incident_timeline.json)), not live telemetry |
-| 🗂️ | Incident History / Detail / Report | | sample data in [`src/data/mockIncidents.js`](./src/data/mockIncidents.js) — there's no persistence layer for past incidents yet |
+| 🗄️ | Incident persistence ([`/api/incidents`](./backend/main.py), [`backend/db.py`](./backend/db.py)) | ✅ real SQLite rows, one per tenant, written on every investigate/webhook call | |
+| 🗂️ | Incident History / Detail / Report pages | | still render [`src/data/mockIncidents.js`](./src/data/mockIncidents.js) sample data in the UI — the backend's real persisted history (above) isn't wired into these pages yet |
+| 📶 | Live alert ingestion ([`/api/webhook/alerts`](./backend/main.py)) | ✅ real Alertmanager-shaped endpoint, real event conversion, runs the real engine | nothing in this demo actually calls it on its own — you POST to it yourself (see README example) |
+| 🔐 | Multi-tenant auth (`X-Tenant-Key`) | ✅ real per-tenant isolation of topology + incident history, checked with curl in the README | tenant keys are hardcoded, not issued through a real signup flow |
+| 🖥️ | System Health ([`/api/system/health`](./backend/system_monitor.py), Settings → System Health) | ✅ real psutil readings of the actual host's CPU/memory/disk, and real process detection | "app server"/"web server" are heuristic command-line matches, not a real service registry — there's one real host here, not separate real machines |
 | 🔀 | Counterfactual Simulator | ✅ real algorithm (`causalEngine.js`), recomputed live | topology edits are sandboxed to the page, never written back |
 | ✅ | Fix Verification | | sample remediation records in [`src/data/fixVerification.js`](./src/data/fixVerification.js) — not a live recurrence detector |
 | 💸 | Business Impact | ✅ minutes-at-risk derived live from real event timestamps | SLA tiers/customer-facing flags in [`businessImpact.js`](./src/data/businessImpact.js) are hand-authored, not pulled from a real CMDB |
@@ -502,17 +506,20 @@ node-id strings.
 
 | | Path | What |
 |---|---|---|
-| ⚡ | [`backend/main.py`](./backend/main.py) | FastAPI app — alert feed, `/api/incident/investigate`, and the `/api/graph` read/write endpoints |
+| ⚡ | [`backend/main.py`](./backend/main.py) | FastAPI app — tenant auth, alert feed, investigate/webhook/incidents/graph/system-health endpoints |
 | 🧮 | [`backend/graph_engine.py`](./backend/graph_engine.py) | The deterministic root-cause algorithm — ancestor traversal, tie-breaking, noise exclusion |
 | 🗣️ | [`backend/narrator.py`](./backend/narrator.py) | AI narrator — real LLM call if `ANTHROPIC_API_KEY` is set, template fallback otherwise |
 | 📐 | [`backend/schemas.py`](./backend/schemas.py) | The frozen Pydantic data contract shared by the engine, narrator, and every API response |
+| 🗄️ | [`backend/db.py`](./backend/db.py) | SQLite persistence — per-tenant incident history + per-tenant topology overrides |
+| 🖥️ | [`backend/system_monitor.py`](./backend/system_monitor.py) | Real `psutil` introspection of the host — CPU/memory/disk, process detection, db file stats |
 | 📼 | [`backend/verify_grounding.py`](./backend/verify_grounding.py) | Reproduces the [before/after grounding-check demo](#results) — run it yourself, no API key needed |
-| 🗄️ | [`data/dependency_graph.json`](./data/dependency_graph.json) | The 7-service topology — read on boot, rewritten live from Topology Config |
+| 🗄️ | [`data/dependency_graph.json`](./data/dependency_graph.json) | The default 7-service topology — read on boot; a tenant's own saved edits live in `backend/rca_graph.db` instead |
 | 📡 | [`data/incident_timeline.json`](./data/incident_timeline.json) | The scripted alert stream replayed by the Live Dashboard |
 | 📄 | [`src/pages/`](./src/pages) | The 12 routed pages (see the [Pages](#pages) table above) |
 | 🕸️ | [`src/components/DependencyGraphSVG.jsx`](./src/components/DependencyGraphSVG.jsx) | The animated SVG dependency graph used on Dashboard + Topology Config |
 | 🔀 | [`src/components/CounterfactualGraph.jsx`](./src/components/CounterfactualGraph.jsx) | Editable SVG graph powering the Counterfactual Simulator |
 | ✨ | [`src/components/LogoMark.jsx`](./src/components/LogoMark.jsx) | Animated SVG recreation of the app logo used in the header |
+| 🖥️ | [`src/components/SystemStatusCard.jsx`](./src/components/SystemStatusCard.jsx) | Status-pill card for Settings → System Health, fed by real `/api/system/health` data |
 | 🧩 | [`src/components/Layout.jsx`](./src/components/Layout.jsx) | Shared header/nav, logo, animated route transitions |
 | 🔌 | [`src/lib/api.js`](./src/lib/api.js) | Thin fetch client the frontend uses to talk to the backend |
 | 🧠 | [`src/lib/causalEngine.js`](./src/lib/causalEngine.js) | Verified JS port of `graph_engine.py`, used for live in-browser recomputation |
@@ -600,6 +607,25 @@ What's still a demo simplification: the tenant-key set is hardcoded in `backend/
 rather than issued through a real signup/rotation flow, and there's no per-tenant rate
 limiting or billing. That's a reasonable scope cut for a personal project, not a claim that
 this is production-grade auth.
+
+**System Health** — `GET /api/system/health` ([`backend/system_monitor.py`](./backend/system_monitor.py))
+reads real, live `psutil` stats for the host the backend is actually running on, and reports
+whether real processes matching "app server" / "web server" are actually running — also
+viewable live in the app itself, under Settings → System Health:
+
+```bash
+curl -s http://127.0.0.1:8000/api/system/health -H "X-Tenant-Key: demo-key-acme" | python3 -m json.tool
+```
+
+What's real: actual CPU/memory/disk numbers for this one machine, and actual PID/CPU/memory/
+uptime for whichever running process matches `uvicorn`/`main:app` (the API itself) or `vite`
+(the dev server), found by scanning real process command lines with `psutil.process_iter()`.
+What's still a demo simplification: this prototype's `db`/`app_server`/`web_server` nodes are a
+synthetic topology (see [`data/dependency_graph.json`](./data/dependency_graph.json)), not
+separately deployed real machines — so "app server" here means "the real process that happens
+to be serving this API," found by a command-line substring match, not a lookup against a real
+service registry. The database check is file-level (size, mtime, free disk space) rather than
+a connection-pool/query-latency check, because SQLite has no running server process to probe.
 
 <a id="contributing"></a>
 ## 🤝 Contributing

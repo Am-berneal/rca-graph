@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { api } from '../lib/api';
+import SystemStatusCard from '../components/SystemStatusCard';
 
 const NAV = [
   { id: 'general', icon: 'tune', label: 'General' },
@@ -7,6 +9,7 @@ const NAV = [
   { id: 'integrations', icon: 'extension', label: 'Integrations' },
   { id: 'notifications', icon: 'notifications', label: 'Notifications' },
   { id: 'api-keys', icon: 'key', label: 'API Keys' },
+  { id: 'system-health', icon: 'monitor_heart', label: 'System Health' },
 ];
 
 const INTEGRATIONS = [
@@ -83,6 +86,36 @@ export default function Settings() {
   // Notifications
   const [notify, setNotify] = useState({ email: true, slack: true, inApp: true });
   const [threshold, setThreshold] = useState('warning');
+
+  // System Health -- the one tab on this page backed by a real, live API
+  // call (GET /api/system/health) instead of local component state. Polls
+  // every 4s while this tab is open; stops when the user navigates away.
+  const [systemHealth, setSystemHealth] = useState(null);
+  const [healthError, setHealthError] = useState(null);
+
+  useEffect(() => {
+    if (activeTab !== 'system-health') return undefined;
+    let cancelled = false;
+
+    async function poll() {
+      try {
+        const data = await api.getSystemHealth();
+        if (!cancelled) {
+          setSystemHealth(data);
+          setHealthError(null);
+        }
+      } catch {
+        if (!cancelled) setHealthError('Could not reach the backend at the configured API base.');
+      }
+    }
+
+    poll();
+    const id = setInterval(poll, 4000);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [activeTab]);
 
   // API Keys
   const [workspaceKey, setWorkspaceKey] = useState('rca_live_f21b9c6a4e0d8371a0c2b55e9f4d1a76');
@@ -374,6 +407,109 @@ export default function Settings() {
                     <span className="material-symbols-outlined text-warning text-[18px] mt-0.5 shrink-0">warning</span>
                     <p className="font-body text-body-sm text-on-surface-variant text-pretty">
                       Regenerating immediately invalidates the old key. Any service still using it will start failing.
+                    </p>
+                  </div>
+                </section>
+              </motion.div>
+            )}
+
+            {activeTab === 'system-health' && (
+              <motion.div key="system-health" initial="hidden" animate="show" exit="exit" variants={panelFade} className="flex flex-col gap-gutter-lg">
+                <section className={CARD}>
+                  <div className="flex flex-wrap items-center justify-between gap-gutter-md border-b border-outline-variant pb-gutter-md">
+                    <div className="flex flex-col gap-gutter-xs">
+                      <h2 className="font-title text-title-md text-on-surface">System Health</h2>
+                      <p className="font-body text-body-sm text-on-surface-variant">
+                        Real: live psutil readings of the machine the backend is actually running on
+                        right now, polled every 4s. This is the one panel on this page backed by a
+                        genuine API call rather than local UI state.
+                      </p>
+                    </div>
+                    {systemHealth && (
+                      <span className="font-label text-label-md text-on-surface-variant">
+                        Last checked {new Date(systemHealth.checked_at).toLocaleTimeString()}
+                      </span>
+                    )}
+                  </div>
+
+                  {healthError && (
+                    <div className="bg-error-container border border-error rounded-lg px-gutter-md py-2 flex items-center gap-gutter-sm">
+                      <span className="material-symbols-outlined text-on-error-container text-[18px]">error</span>
+                      <span className="font-body text-body-sm text-on-error-container">{healthError}</span>
+                    </div>
+                  )}
+
+                  {!systemHealth && !healthError && (
+                    <p className="font-body text-body-sm text-on-surface-variant">Checking host...</p>
+                  )}
+
+                  {systemHealth && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+                      <SystemStatusCard
+                        label={systemHealth.host.label}
+                        status={systemHealth.host.status}
+                        metrics={[
+                          { label: 'CPU', value: `${systemHealth.host.cpu_percent}%` },
+                          { label: 'Memory', value: `${systemHealth.host.memory_percent}% (${systemHealth.host.memory_used_mb} / ${systemHealth.host.memory_total_mb} MB)` },
+                          { label: 'Disk used', value: `${systemHealth.host.disk_percent}%` },
+                          { label: 'Disk free', value: `${systemHealth.host.disk_free_gb} GB` },
+                        ]}
+                      />
+                      <SystemStatusCard
+                        label={systemHealth.app_server.label}
+                        status={systemHealth.app_server.status}
+                        found={systemHealth.app_server.found}
+                        metrics={
+                          systemHealth.app_server.found
+                            ? [
+                                { label: 'PID', value: String(systemHealth.app_server.pid) },
+                                { label: 'CPU', value: `${systemHealth.app_server.cpu_percent}%` },
+                                { label: 'Memory', value: `${systemHealth.app_server.memory_mb} MB` },
+                                { label: 'Uptime', value: `${systemHealth.app_server.uptime_s}s` },
+                              ]
+                            : []
+                        }
+                      />
+                      <SystemStatusCard
+                        label={systemHealth.web_server.label}
+                        status={systemHealth.web_server.status}
+                        found={systemHealth.web_server.found}
+                        metrics={
+                          systemHealth.web_server.found
+                            ? [
+                                { label: 'PID', value: String(systemHealth.web_server.pid) },
+                                { label: 'CPU', value: `${systemHealth.web_server.cpu_percent}%` },
+                                { label: 'Memory', value: `${systemHealth.web_server.memory_mb} MB` },
+                                { label: 'Uptime', value: `${systemHealth.web_server.uptime_s}s` },
+                              ]
+                            : []
+                        }
+                      />
+                      <SystemStatusCard
+                        label={systemHealth.database.label}
+                        status={systemHealth.database.status}
+                        found={systemHealth.database.found}
+                        metrics={
+                          systemHealth.database.found
+                            ? [
+                                { label: 'File size', value: `${systemHealth.database.size_kb} KB` },
+                                { label: 'Last modified', value: new Date(systemHealth.database.last_modified).toLocaleString() },
+                                { label: 'Disk free', value: `${systemHealth.database.disk_free_gb} GB` },
+                              ]
+                            : []
+                        }
+                      />
+                    </div>
+                  )}
+
+                  <div className="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md flex items-start gap-gutter-sm">
+                    <span className="material-symbols-outlined text-on-surface-variant text-[18px] mt-0.5 shrink-0">info</span>
+                    <p className="font-body text-body-sm text-on-surface-variant text-pretty">
+                      Honest limitation: this prototype doesn't deploy the synthetic topology's
+                      db/app_server/web_server as separate real machines, so "App Server" and "Web
+                      Server" above mean "a real process whose command line looks like one," found
+                      by matching against running processes on this one host — not a real service
+                      registry lookup across a fleet.
                     </p>
                   </div>
                 </section>
