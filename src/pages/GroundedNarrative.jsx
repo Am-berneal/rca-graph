@@ -97,8 +97,8 @@ export default function GroundedNarrative() {
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg border border-primary bg-primary/10 text-primary font-label text-label-md">
               Verified claim
             </span>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg border border-warning bg-warning-container/30 text-warning font-label text-label-md">
-              Unverified claim
+            <span className="font-label text-label-md text-on-surface-variant">
+              Every clause in this narrative traces to a real graph fact &mdash; this demo has no example of an unverified one.
             </span>
           </div>
 

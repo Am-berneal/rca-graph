@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import SourceTag from '../components/SourceTag';
@@ -43,9 +43,8 @@ export default function IncidentDetail() {
         <div className="w-full overflow-x-auto pb-2">
           <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-gutter-sm min-w-0 lg:min-w-[960px]">
             {data.chain.map((node, i) => (
-              <>
+              <Fragment key={node.node}>
                 <motion.article
-                  key={node.node}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.08, duration: 0.3 }}
@@ -78,7 +77,7 @@ export default function IncidentDetail() {
                     <span className="material-symbols-outlined text-[20px] rotate-90 lg:rotate-0">arrow_forward</span>
                   </div>
                 )}
-              </>
+              </Fragment>
             ))}
           </div>
         </div>
