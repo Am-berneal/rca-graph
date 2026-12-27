@@ -212,7 +212,7 @@ the "manually configured, not auto-discovered" banner on Topology Config).
   radius) is a deliberate, documented design choice — one plausible rule among several, not
   something derived from data.
 - Backend dependencies are floor-pinned (`fastapi>=0.110`, etc.), not locked — a reasonable
-  hackathon trade-off, not an oversight.
+  trade-off for a personal project at this stage, not an oversight.
 
 <a id="not-verified-yet"></a>
 ### 🚧 Not verified yet
@@ -544,8 +544,8 @@ node-id strings.
 <a id="contributing"></a>
 ## 🤝 Contributing
 
-This is a hackathon prototype without a formal contributing guide yet — issues and pull
-requests are welcome on [GitHub](https://github.com/Am-berneal/rca-graph).
+This is an independent personal project without a formal contributing guide yet — issues and
+pull requests are welcome on [GitHub](https://github.com/Am-berneal/rca-graph).
 
 <a id="license"></a>
 ## 📜 License
@@ -553,4 +553,7 @@ requests are welcome on [GitHub](https://github.com/Am-berneal/rca-graph).
 Code, backend, and UI: **MIT**. The dependency graph topology and incident data are synthetic —
 built for this demo, not derived from any real production system.
 
-Built by [Am-berneal](https://github.com/Am-berneal) for a hackathon, December 2026.
+Built by [Am-berneal](https://github.com/Am-berneal) as an independent personal project, started
+December 2026. Not affiliated with, or submitted to, any hackathon, employer, or organization —
+this is self-directed work exploring how far a deterministic root-cause engine plus a
+grounded-narration layer can go before the AI is ever allowed to touch the actual reasoning.
